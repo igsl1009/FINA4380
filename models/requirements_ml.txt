@@ -1,0 +1,24 @@
+# ML Model Dependencies for Portfolio Optimization
+# Install: pip install -r models/requirements_ml.txt
+
+# Core (already in main requirements.txt)
+pandas>=2.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+scikit-learn>=1.3.0
+
+# Gradient Boosting
+xgboost>=2.0.0
+
+# Deep Learning (optional - for LSTM model)
+torch>=2.0.0
+
+# Volatility Modeling (optional - for GARCH)
+arch>=6.0.0
+
+# Model Persistence
+joblib>=1.3.0
+
+# Visualization (optional)
+matplotlib>=3.7.0
+seaborn>=0.12.0

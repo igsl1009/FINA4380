@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Data & Database (don't commit large data files)
+*.db
+*.sqlite
+*.sqlite3
+crypto_data/*.db
+
+# Environment & Secrets
+.env
+config.env
+*.key
+*.pem
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Model artifacts
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.h5
+
+# Jupyter
+.ipynb_checkpoints/

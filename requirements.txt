@@ -1,0 +1,42 @@
+# Crypto Data Collector Requirements
+# Based on "Complete Data Source Universe" PDF
+
+# Core dependencies
+pandas>=2.0.0
+numpy>=1.24.0
+requests>=2.31.0
+
+# Price & OHLCV data
+ccxt>=4.0.0  # Multi-exchange cryptocurrency trading library
+
+# Macro data
+yfinance>=0.2.28  # Yahoo Finance data
+
+# Sentiment data
+pytrends>=4.9.0  # Google Trends
+# snscrape  # Twitter scraping (optional)
+
+# On-Chain data (requires API keys - optional)
+# python-glassnode  # Glassnode
+# cryptoquant-api  # CryptoQuant
+
+# Alternative data
+# dune-client  # Dune Analytics (optional)
+
+# Data visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+plotly>=5.14.0
+
+# Database & Excel export
+sqlalchemy>=2.0.0
+openpyxl>=3.0.0  # For Excel export functionality
+
+# Async operations (for faster data collection)
+aiohttp>=3.8.0
+asyncio>=3.4.3
+
+# Utilities
+python-dotenv>=1.0.0  # For API keys management
+schedule>=1.2.0  # For scheduling tasks
+tqdm>=4.65.0  # Progress bars
