@@ -1,297 +1,88 @@
-# 📂 Folder Organization Summary
-
-Your files have been organized into a clean, logical structure!
-
-## 🎯 New Folder Structure
+# Repository Organization
 
 ```
 FINA4380/
 │
-├── 📂 collectors/              ← All data collection scripts
+├── README.md                    Project overview and quick start
+├── TUTORIAL.md                  Step-by-step usage guide for the entire pipeline
+├── FOLDER_ORGANIZATION.md       This file
+├── requirements.txt             Core Python dependencies
+├── config.env.template          API key template (copy to .env)
+├── setup.sh                     Virtual environment setup script
+│
+├── models/                      MAIN ML PACKAGE
+│   ├── __init__.py              Package init (v2.0.0) with import guide
+│   ├── config.py                Central configuration & hyperparameters
+│   ├── pipeline.py              End-to-end pipeline orchestration
+│   ├── run_pipeline.py          CLI entry point (python models/run_pipeline.py)
 │   │
-│   ├── 📂 old/                ← Original version (6 categories)
-│   │   ├── crypto_data_collector.py
-│   │   ├── run_collector.py
-│   │   ├── view_data.py
-│   │   └── read_data.py
+│   ├── data/                    -- Data Layer --
+│   │   ├── data_loader.py       CryptoDataLoader: reads from SQLite DB
+│   │   └── binance_connector.py BinanceConnector: fetches from Binance API
 │   │
-│   ├── 📂 expanded/           ← Expanded version ⭐ (11 categories)
-│   │   ├── crypto_data_collector_expanded.py
-│   │   ├── run_collector_expanded.py
-│   │   └── view_data_expanded.py
+│   ├── features/                -- Feature Engineering --
+│   │   ├── feature_engineer.py  Basic features (returns, technicals, lags)
+│   │   ├── feature_207.py       All 207 curated features (A1-K8) + IC analysis
+│   │   ├── advanced_features.py CDaR, entropy, microstructure features
+│   │   └── gp_feature_discovery.py  Genetic Programming automated feature search
 │   │
-│   └── README.md              ← Explains both versions
+│   ├── ml/                      -- Machine Learning Models --
+│   │   ├── lstm_model.py        Multi-stage CNN-BiLSTM-Attention-Fusion model
+│   │   ├── return_predictor.py  RandomForest, XGBoost, LSTM, Ensemble
+│   │   └── hyperparameter_tuner.py  Bayesian & grid search tuning
+│   │
+│   ├── analysis/                -- Analysis & Validation --
+│   │   ├── ic_analysis.py       IC, ICIR, RIC, rolling IC, IC decay
+│   │   ├── validation.py        Statistical tests & robustness checks
+│   │   └── visualization.py     Equity curves, drawdowns, feature charts
+│   │
+│   ├── portfolio/               -- Portfolio Construction --
+│   │   ├── portfolio_optimizer.py  MVO, Risk Parity, HRP, Black-Litterman
+│   │   ├── risk_models.py       GARCH, EWMA, Shrinkage covariance
+│   │   └── backtester.py        Walk-forward backtesting framework
+│   │
+│   └── strategy/                -- Strategy Modules --
+│       ├── regime_detector.py   HMM-based regime detection
+│       └── adaptive_risk.py     CDaR-aware adaptive risk management
 │
-├── 📂 docs/                    ← All documentation
-│   ├── START_HERE_EXPANDED.md     ← 👈 READ THIS FIRST
-│   ├── EXPANDED_VERSION_GUIDE.md  ← Complete guide
-│   ├── WHATS_NEW_EXPANDED.md      ← What's new
-│   ├── HOW_TO_READ_DATA.md        ← Data usage
-│   ├── QUICKSTART.md              ← Old version guide
-│   ├── UPDATE_NOTES.md            ← Changelog
-│   └── README.md                  ← Docs index
+├── collectors/                  Data collection scripts (free APIs)
+│   ├── expanded/                Expanded collector (100+ metrics)
+│   └── old/                     Legacy collector
 │
-├── 📂 utils/                   ← Utility scripts
-│   ├── dashboard.py           ← Generate HTML dashboards
-│   ├── example_usage.py       ← 10 usage examples
-│   └── README.md              ← Utils guide
+├── crypto_data/                 SQLite database (auto-generated, git-ignored)
 │
-├── 📂 crypto_data/             ← Database (auto-created)
-│   └── crypto_data.db         ← SQLite database (11 tables)
+├── examples/                    Example scripts and demos
 │
-├── README.md                  ← Main readme (UPDATED)
-├── requirements.txt           ← Dependencies
-├── setup.sh                   ← Setup script
-├── config.env.template        ← Config template
-└── FOLDER_ORGANIZATION.md     ← This file
+├── docs/                        Additional documentation
+│
+└── utils/                       Utility scripts (dashboard, examples)
 ```
 
----
+## Import Guide
 
-## 📋 What Changed?
+```python
+# Recommended (new organized imports)
+from models.data import CryptoDataLoader, BinanceConnector
+from models.features import FeatureFactory, FeatureEngineer
+from models.ml.lstm_model import CryptoMultiStageModel, MultiStageTrainer
+from models.analysis import ICAnalyzer
+from models.portfolio import Backtester, MarkowitzOptimizer
 
-### Before (Messy):
-```
-FINA4380/
-├── crypto_data_collector.py
-├── crypto_data_collector_expanded.py
-├── run_collector.py
-├── run_collector_expanded.py
-├── view_data.py
-├── view_data_expanded.py
-├── read_data.py
-├── dashboard.py
-├── example_usage.py
-├── QUICKSTART.md
-├── HOW_TO_READ_DATA.md
-├── UPDATE_NOTES.md
-├── EXPANDED_VERSION_GUIDE.md
-├── WHATS_NEW_EXPANDED.md
-├── START_HERE_EXPANDED.md
-└── ... (23 files in root!)
+# Legacy (still works -- original files remain at models/ top level)
+from models.data_loader import CryptoDataLoader
+from models.feature_207 import FeatureFactory
+from models.lstm_model import CryptoMultiStageModel
 ```
 
-### After (Organized):
-```
-FINA4380/
-├── collectors/          ← Python scripts organized by version
-├── docs/                ← All documentation in one place
-├── utils/               ← Utilities separated
-├── crypto_data/         ← Database
-├── README.md            ← Updated with new paths
-└── requirements.txt     ← Dependencies
-```
+## Workflow Summary
 
-**Much cleaner!** ✨
+1. **Collect data**: `python collectors/expanded/run_collector_expanded.py --mode once` or use `BinanceConnector`
+2. **Load data**: `CryptoDataLoader().load_all()` merges all 13 tables from SQLite
+3. **Engineer features**: `FeatureFactory(df).compute_all()` builds 207 features
+4. **Select features**: `compute_feature_ic()` filters by IC/ICIR/t-stat thresholds
+5. **Discover new features**: `GPFeatureDiscovery(df, target).run()` evolves GP features
+6. **Train model**: `run_pipeline()` or `MultiStageTrainer` for the LSTM
+7. **Optimize portfolio**: `MarkowitzOptimizer` / `RiskParityOptimizer` / `HRPOptimizer`
+8. **Backtest**: `Backtester.run()` with walk-forward evaluation
 
----
-
-## 🚀 How to Use After Reorganization
-
-### Run Expanded Version (RECOMMENDED):
-```bash
-# Test collection
-python collectors/expanded/run_collector_expanded.py --mode once
-
-# View data
-python collectors/expanded/view_data_expanded.py
-
-# Start continuous collection (30 seconds)
-python collectors/expanded/run_collector_expanded.py --mode continuous --seconds 30
-```
-
-### Run Old Version:
-```bash
-# Test collection
-python collectors/old/run_collector.py --mode once
-
-# View data
-python collectors/old/view_data.py
-
-# Start continuous collection (30 seconds)
-python collectors/old/run_collector.py --mode continuous --seconds 30
-```
-
-### Use Utilities:
-```bash
-# Generate HTML dashboard
-python utils/dashboard.py --html my_dashboard.html
-
-# Run examples
-python utils/example_usage.py
-```
-
-### Read Documentation:
-```bash
-# Start here
-cat docs/START_HERE_EXPANDED.md
-
-# Complete guide
-cat docs/EXPANDED_VERSION_GUIDE.md
-
-# What's new
-cat docs/WHATS_NEW_EXPANDED.md
-```
-
----
-
-## 📖 Quick Reference
-
-### I want to...
-
-**Collect data (expanded version):**
-```bash
-python collectors/expanded/run_collector_expanded.py --mode continuous --seconds 30
-```
-
-**Collect data (old version):**
-```bash
-python collectors/old/run_collector.py --mode continuous --seconds 30
-```
-
-**View my data:**
-```bash
-python collectors/expanded/view_data_expanded.py
-```
-
-**Generate a dashboard:**
-```bash
-python utils/dashboard.py --html dashboard.html
-open dashboard.html
-```
-
-**Learn by examples:**
-```bash
-python utils/example_usage.py
-```
-
-**Read the docs:**
-- 👉 [docs/START_HERE_EXPANDED.md](docs/START_HERE_EXPANDED.md)
-- 👉 [README.md](README.md)
-
----
-
-## 📊 Each Subfolder Has a README
-
-To understand what's in each folder:
-
-```bash
-# Learn about collectors
-cat collectors/README.md
-
-# Learn about documentation
-cat docs/README.md
-
-# Learn about utilities
-cat utils/README.md
-```
-
----
-
-## 💡 Benefits of New Structure
-
-### ✅ **Organized by Purpose**
-- `collectors/` - All data collection
-- `docs/` - All documentation
-- `utils/` - All utilities
-
-### ✅ **Version Separation**
-- `collectors/old/` - Original version
-- `collectors/expanded/` - Expanded version
-- Easy to switch between versions
-
-### ✅ **Clean Root Directory**
-- Only essential files in root
-- Everything else organized
-
-### ✅ **Better Navigation**
-- Each folder has README.md
-- Clear folder names
-- Logical grouping
-
----
-
-## 🎯 Recommended Next Steps
-
-1. **Explore the new structure:**
-   ```bash
-   ls -R
-   ```
-
-2. **Read the updated README:**
-   ```bash
-   cat README.md
-   ```
-
-3. **Test the expanded collector:**
-   ```bash
-   python collectors/expanded/run_collector_expanded.py --mode once
-   ```
-
-4. **View your data:**
-   ```bash
-   python collectors/expanded/view_data_expanded.py
-   ```
-
-5. **Read the docs:**
-   ```bash
-   cat docs/START_HERE_EXPANDED.md
-   ```
-
----
-
-## 📁 Files Summary
-
-### Root Level (4 files):
-- `README.md` - Main readme (updated)
-- `requirements.txt` - Dependencies
-- `setup.sh` - Setup script
-- `config.env.template` - Config template
-
-### collectors/ (8 files):
-- **old/** - Original version (4 files)
-- **expanded/** - Expanded version (3 files)
-- **README.md** - Collectors guide
-
-### docs/ (7 files):
-- All markdown documentation
-- **README.md** - Documentation index
-
-### utils/ (3 files):
-- `dashboard.py` - Dashboard generator
-- `example_usage.py` - Usage examples
-- **README.md** - Utils guide
-
-### crypto_data/ (auto-created):
-- `crypto_data.db` - Database (11 tables)
-
----
-
-## 🎉 Summary
-
-Your files are now **organized**, **documented**, and **easy to navigate**!
-
-**Old messy structure:** 23 files in root
-**New clean structure:** 3 subfolders + 4 essential files in root
-
-Everything is where it should be! 📂✨
-
----
-
-## 🚀 Start Collecting!
-
-```bash
-# Install dependencies
-pip install ccxt yfinance requests pandas numpy openpyxl
-
-# Test
-python collectors/expanded/run_collector_expanded.py --mode once
-
-# View
-python collectors/expanded/view_data_expanded.py
-
-# Collect continuously
-python collectors/expanded/run_collector_expanded.py --mode continuous --seconds 30
-```
-
-**Happy organizing!** 📁🎉
+See **TUTORIAL.md** for detailed step-by-step instructions with code examples.

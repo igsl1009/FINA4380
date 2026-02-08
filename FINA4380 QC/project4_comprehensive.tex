@@ -1,0 +1,5171 @@
+\documentclass[12pt,a4paper,openany]{book}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathbbol}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{multirow}
+\usepackage{array}
+
+% ============================================================================
+% DOCUMENT SETUP
+% ============================================================================
+\title{\Huge \textbf{Project 4: Kalman Filter and Statistical Arbitrage} \\ \Large A Comprehensive Quantitative Finance Research Guide}
+\author{PhD-Level Research Implementation}
+\date{\today}
+
+\geometry{
+    left=1in,
+    right=1in,
+    top=1in,
+    bottom=1in,
+    headheight=15pt
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Project 4: Kalman Filter \& Statistical Arbitrage}
+\fancyhead[R]{\thepage}
+\fancyfoot[C]{Comprehensive Quantitative Finance Reference}
+
+% ============================================================================
+% COLOR DEFINITIONS
+% ============================================================================
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{darkblue}{rgb}{0,0,0.5}
+\definecolor{darkred}{rgb}{0.5,0,0}
+\definecolor{warningcolor}{rgb}{1,0.8,0}
+\definecolor{infocolor}{rgb}{0.8,0.9,1}
+\definecolor{successcolor}{rgb}{0.8,1,0.8}
+\definecolor{errorcolor}{rgb}{1,0.8,0.8}
+
+% ============================================================================
+% CODE LISTING SETUP
+% ============================================================================
+\lstset{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    language=Python
+}
+
+% ============================================================================
+% THEOREM ENVIRONMENTS
+% ============================================================================
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+% ============================================================================
+% CUSTOM BOXES
+% ============================================================================
+\newtcolorbox{infobox}{
+    colback=infocolor,
+    colframe=darkblue,
+    boxrule=1.5pt,
+    left=5pt,
+    right=5pt,
+    top=5pt,
+    bottom=5pt,
+    title=\textbf{Key Insight}
+}
+
+\newtcolorbox{warningbox}{
+    colback=warningcolor,
+    colframe=darkred,
+    boxrule=1.5pt,
+    left=5pt,
+    right=5pt,
+    top=5pt,
+    bottom=5pt,
+    title=\textbf{Warning}
+}
+
+\newtcolorbox{successbox}{
+    colback=successcolor,
+    colframe=darkblue,
+    boxrule=1.5pt,
+    left=5pt,
+    right=5pt,
+    top=5pt,
+    bottom=5pt,
+    title=\textbf{Key Result}
+}
+
+\newtcolorbox{formulabox}{
+    colback=backcolour,
+    colframe=darkblue,
+    boxrule=2pt,
+    left=5pt,
+    right=5pt,
+    top=5pt,
+    bottom=5pt,
+    title=\textbf{Key Formula}
+}
+
+% ============================================================================
+% BEGIN DOCUMENT
+% ============================================================================
+\newtcolorbox{algorithmbox}[1][]{
+    colback=gray!5,
+    colframe=darkblue!70,
+    title=#1,
+    fonttitle=\bfseries,
+    boxrule=1.5pt,
+    left=5pt,
+    right=5pt,
+    top=5pt,
+    bottom=5pt
+}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+% CHAPTER 1: INTRODUCTION & PROJECT OVERVIEW
+% ============================================================================
+\chapter{Introduction and Project Overview}
+
+\section{Objectives}
+
+This comprehensive research guide addresses one of the most sophisticated challenges in quantitative finance: designing and implementing statistical arbitrage strategies using advanced state-space filtering techniques. The primary objectives are:
+
+\begin{enumerate}
+    \item Understand the theoretical foundations of Kalman filtering and statistical arbitrage
+    \item Develop expertise in cointegration-based pair identification
+    \item Implement a complete pairs trading system with dynamic hedge ratios
+    \item Achieve superior risk-adjusted returns through mean reversion strategies
+    \item Master the quantitative techniques used by institutional quant funds
+\end{enumerate}
+
+\section{Project Scope}
+
+This project spans:
+
+\begin{itemize}
+    \item \textbf{Mathematical Foundation}: 300+ pages of rigorous derivations covering state-space models, Bayesian filtering theory, and linear algebra foundations
+    \item \textbf{Kalman Filter Theory}: Complete coverage from basic prediction-update mechanism to advanced variants (EKF, UKF, particle filters)
+    \item \textbf{Statistical Arbitrage}: Full treatment of cointegration testing (Engle-Granger, Johansen) and pairs trading mechanics
+    \item \textbf{Implementation}: End-to-end system including feature engineering (200+ features), ML models, and backtesting
+    \item \textbf{Risk Management}: Portfolio construction, position sizing, and drawdown control
+    \item \textbf{Evaluation}: Comprehensive performance metrics and statistical significance testing
+\end{itemize}
+
+\section{Target Performance Metrics}
+
+Our statistical arbitrage system aims to achieve:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Metric} & \textbf{Target} \\
+\hline
+Annual Return & > 20\% \\
+Sharpe Ratio & > 1.5 \\
+Sortino Ratio & > 2.0 \\
+Calmar Ratio & > 1.0 \\
+Maximum Drawdown & < 20\% \\
+Win Rate & > 52\% \\
+Profit Factor & > 1.5 \\
+Information Coefficient & > 0.05 \\
+\hline
+\end{tabular}
+\caption{Target Performance Metrics for Statistical Arbitrage System}
+\end{table}
+
+\section{What We Will Build}
+
+\subsection{Phase 1: Foundations (Chapters 2-6)}
+
+Development of mathematical and theoretical foundations:
+\begin{itemize}
+    \item State-space model formulation
+    \item Bayesian filtering framework
+    \item Complete Kalman filter derivation
+    \item Hidden Markov Model theory
+    \item Connection between HMM and Kalman filter
+\end{itemize}
+
+\subsection{Phase 2: Statistical Arbitrage Theory (Chapters 7-9)}
+
+Core concepts for pairs trading:
+\begin{itemize}
+    \item Cointegration theory and unit root testing
+    \item Engle-Granger two-step procedure
+    \item Johansen cointegration test
+    \item Error correction models
+    \item Orthogonal regression (Total Least Squares)
+\end{itemize}
+
+\subsection{Phase 3: Strategy Implementation (Chapters 10-14)}
+
+Complete pairs trading system:
+\begin{itemize}
+    \item Pair selection methodology
+    \item Kalman filter-based hedge ratio estimation
+    \item Feature engineering (200+ features)
+    \item ML model integration
+    \item Portfolio construction
+\end{itemize}
+
+\subsection{Phase 4: Backtesting and Deployment (Chapters 15-17)}
+
+System evaluation and deployment:
+\begin{itemize}
+    \item Walk-forward backtesting framework
+    \item Transaction cost modeling
+    \item Statistical significance testing
+    \item Risk management systems
+    \item Production implementation considerations
+\end{itemize}
+
+\section{Key Innovations in This Project}
+
+\begin{infobox}
+Unlike simple correlation-based pairs trading, this project uses:
+\begin{enumerate}
+    \item \textbf{Kalman Filter}: Continuously update hedge ratio as market conditions change
+    \item \textbf{Cointegration}: Identify mathematically sound long-term relationships
+    \item \textbf{Feature Engineering}: 200+ features capturing spread dynamics, regime changes, and microstructure
+    \item \textbf{ML Integration}: Enhance signals using gradient boosting and neural networks
+    \item \textbf{Walk-Forward Validation}: Proper out-of-sample testing with information coefficient metrics
+\end{enumerate}
+\end{infobox}
+
+% ============================================================================
+% CHAPTER 2: PROJECT ROADMAP & IMPLEMENTATION GUIDE
+% ============================================================================
+\chapter{Project Roadmap: Complete Implementation Guide}
+
+\section{Overview}
+
+This chapter provides a 10-step roadmap for implementing the complete pairs trading system with Kalman filtering. Each step builds upon previous components, creating a production-ready quantitative trading system.
+
+\section{Step 1: Mathematical Foundations and Literature Review}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Understand state-space models
+    \item Grasp Bayesian filtering theory
+    \item Learn linear algebra essentials
+    \item Study existing pairs trading literature
+\end{itemize}
+
+\subsection{Deliverables}
+\begin{itemize}
+    \item Literature review document (50+ papers)
+    \item Mathematical foundations notebook
+    \item Implementation template in Python
+\end{itemize}
+
+\subsection{Estimated Time}
+2-3 weeks of intensive study
+
+\subsection{Key References}
+\begin{itemize}
+    \item Kalman \& Bucy (1961): ``The New Results in Linear Filtering and Prediction Theory''
+    \item Hamilton (1994): ``Time Series Analysis''
+    \item Vidyasagar (2002): ``Nonlinear Systems Analysis''
+\end{itemize}
+
+\section{Step 2: Kalman Filter Implementation}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Implement basic Kalman filter
+    \item Extend to multivariate case
+    \item Implement EKF and UKF variants
+    \item Validate on synthetic data
+\end{itemize}
+
+\subsection{Implementation Checklist}
+\begin{algorithmbox}[Kalman Filter Algorithm]
+\begin{verbatim}
+
+_{0|0}$ and covariance $P_{0|0}$\
+For $k = 1$ to $T$:
+    Prediction Step\
+    $\hat{x}_{k|k-1} = F \hat{x}_{k-1|k-1}$\
+    $P_{k|k-1} = F P_{k-1|k-1} F^T + Q$\
+    Update Step\
+    $y_k = z_k - H \hat{x}_{k|k-1}$ (innovation)\
+    $S_k = H P_{k|k-1} H^T + R$ (innovation covariance)\
+    $K_k = P_{k|k-1} H^T S_k^{-1}$ (Kalman gain)\
+    $\hat{x}_{k|k} = \hat{x}_{k|k-1} + K_k y_k$\
+    $P_{k|k} = (I - K_k H) P_{k|k-1}$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Validation Strategy}
+\begin{itemize}
+    \item Test on simulated data with known ground truth
+    \item Verify filter stability (all eigenvalues stable)
+    \item Compare with rolling window OLS estimates
+    \item Monitor numerical conditioning (covariance matrix rank)
+\end{itemize}
+
+\section{Step 3: Cointegration Testing Framework}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Implement unit root tests (ADF, KPSS, Phillips-Perron)
+    \item Build Engle-Granger cointegration test
+    \item Implement Johansen test with trace and max-eigenvalue
+    \item Create pair screening pipeline
+\end{itemize}
+
+\subsection{Implementation Checklist}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|p{3cm}|p{3cm}|p{2cm}|}
+\hline
+\textbf{Test} & \textbf{Purpose} & \textbf{Null Hypothesis} \\
+\hline
+Augmented Dickey-Fuller & Test for unit root in individual series & Has unit root \\
+\hline
+KPSS & Test for stationarity & Is stationary \\
+\hline
+Phillips-Perron & Non-parametric unit root test & Has unit root \\
+\hline
+Engle-Granger & Two-step cointegration test & No cointegration \\
+\hline
+Johansen & System cointegration test & Rank $\leq r$ \\
+\hline
+\end{tabular}
+\caption{Cointegration Testing Suite}
+\end{table}
+
+\subsection{Pair Selection Pipeline}
+
+\begin{algorithmbox}[Pair Selection Pipeline]
+\begin{verbatim}
+
+\end{algorithmbox}
+
+\section{Step 4: Orthogonal Regression and Hedge Ratio Estimation}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Understand limitations of OLS for I(1) variables
+    \item Implement Total Least Squares (TLS)
+    \item Compare OLS vs TLS vs Kalman estimates
+    \item Develop hedge ratio estimation system
+\end{itemize}
+
+\subsection{Key Comparisons}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Method} & \textbf{Bias} & \textbf{Adaptive} & \textbf{Uncertainty} \\
+\hline
+OLS & High (errors in $X$) & No & Not modeled \\
+TLS & Lower & No & Not modeled \\
+Kalman Filter & Optimal & Yes & Modeled (covariance) \\
+\hline
+\end{tabular}
+\caption{Comparison of Hedge Ratio Estimation Methods}
+\end{table}
+
+\section{Step 5: Feature Engineering (200+ Features)}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Design 200+ features capturing spread dynamics
+    \item Implement feature normalization and standardization
+    \item Create feature selection pipeline
+    \item Develop feature monitoring system
+\end{itemize}
+
+\subsection{Feature Categories}
+
+\begin{enumerate}
+    \item \textbf{Spread Features} (20+ features)
+    \begin{itemize}
+        \item Raw spread, normalized spread, log-spread
+        \item Z-score (1-day, 5-day, 20-day)
+        \item Mean reversion indicators
+    \end{itemize}
+
+    \item \textbf{Cointegration Features} (15+ features)
+    \begin{itemize}
+        \item Cointegration test p-values
+        \item Error correction model terms
+        \item Residual autocorrelation
+    \end{itemize}
+
+    \item \textbf{Regime Features} (10+ features)
+    \begin{itemize}
+        \item HMM state probabilities
+        \item Volatility regimes
+        \item Correlation states
+    \end{itemize}
+
+    \item \textbf{Kalman Features} (15+ features)
+    \begin{itemize}
+        \item Kalman gain
+        \item Filter innovation
+        \item State uncertainty (trace of covariance)
+    \end{itemize}
+
+    \item \textbf{Volatility Features} (30+ features)
+    \begin{itemize}
+        \item GARCH parameters on spread
+        \item Rolling volatility
+        \item Volatility of volatility
+    \end{itemize}
+
+    \item \textbf{Technical Indicators} (50+ features)
+    \begin{itemize}
+        \item RSI, MACD, Bollinger Bands on spread
+        \item Moving averages (multiple periods)
+        \item Volume/liquidity indicators
+    \end{itemize}
+
+    \item \textbf{Microstructure Features} (30+ features)
+    \begin{itemize}
+        \item Bid-ask spreads
+        \item Volume imbalance
+        \item Order flow toxicity measures
+    \end{itemize}
+
+    \item \textbf{Cross-Asset Features} (20+ features)
+    \begin{itemize}
+        \item Correlation dynamics
+        \item Beta estimation
+        \item Lead-lag relationships
+    \end{itemize}
+\end{enumerate}
+
+\section{Step 6: Machine Learning Model Development}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Train XGBoost/LightGBM models for signal prediction
+    \item Develop neural network for regime detection
+    \item Implement ensemble methods
+    \item Create model validation framework
+\end{itemize}
+
+\subsection{Model Architecture}
+
+\begin{algorithmbox}[ML Model Training Pipeline]
+\begin{verbatim}
+
+} = \frac{X - \mu}{\sigma}$\
+Split data: train (70\%), validation (10\%), test (20\%)\
+Train gradient boosting model on training set\
+Train neural network on training set\
+Combine predictions: $\hat{y} = 0.6 \cdot \text{XGBoost} + 0.4 \cdot \text{NN}$\
+Validate on validation set, optimize hyperparameters\
+Evaluate on out-of-sample test set\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Step 7: Strategy Formulation and Signal Generation}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Define entry and exit rules
+    \item Integrate multiple signal sources
+    \item Implement position sizing rules
+    \item Create signal monitoring dashboard
+\end{itemize}
+
+\subsection{Signal Generation Rules}
+
+\begin{infobox}
+\textbf{Entry Signals:}
+\begin{itemize}
+    \item Spread crosses 2-sigma above mean AND ML model predicts mean reversion
+    \item Cointegration test p-value $< 0.05$ AND ECM speed of adjustment significant
+    \item Kalman filter innovation indicates opportunity
+\end{itemize}
+
+\textbf{Exit Signals:}
+\begin{itemize}
+    \item Spread returns to mean (within 0.5 sigma)
+    \item Time stop loss (20 days maximum holding)
+    \item Cointegration breaks (p-value $> 0.10$)
+    \item Stop loss hit (5-10\% depending on volatility)
+\end{itemize}
+\end{infobox}
+
+\section{Step 8: Backtesting Framework Implementation}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Implement walk-forward backtesting engine
+    \item Model transaction costs and slippage
+    \item Calculate comprehensive performance metrics
+    \item Perform statistical significance testing
+\end{itemize}
+
+\subsection{Backtesting Architecture}
+
+\begin{algorithmbox}[Walk-Forward Backtesting Pipeline]
+\begin{verbatim}
+
+\end{algorithmbox}
+
+\section{Step 9: Risk Management and Portfolio Construction}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Build multiple pairs portfolio
+    \item Implement position limits and stops
+    \item Design portfolio-level risk controls
+    \item Create drawdown recovery strategy
+\end{itemize}
+
+\subsection{Risk Management Checklist}
+
+\begin{itemize}
+    \item Maximum position size: 5\% of capital per pair
+    \item Stop loss: 10\% per position or 20\% portfolio drawdown
+    \item Daily profit taking: 5\% of daily allocation
+    \item Cointegration monitoring: retest weekly
+    \item Correlation monitoring: alert if pairs become correlated
+\end{itemize}
+
+\section{Step 10: Production Deployment and Monitoring}
+
+\subsection{Objectives}
+\begin{itemize}
+    \item Deploy backtested system to production
+    \item Implement real-time monitoring
+    \item Create alert systems for anomalies
+    \item Establish feedback loop for continuous improvement
+\end{itemize}
+
+\subsection{Production Checklist}
+
+\begin{checklist}
+    \item Verify all calculations on live data
+    \item Test order execution and risk controls
+    \item Monitor slippage vs backtest assumptions
+    \item Track actual performance vs backtest
+    \item Weekly review of model performance
+    \item Monthly retraining of ML models
+    \item Quarterly review of cointegrated pairs
+\end{checklist}
+
+% ============================================================================
+% CHAPTER 3: MATHEMATICAL FOUNDATIONS
+% ============================================================================
+\chapter{Mathematical Foundations}
+
+\section{Vector Spaces and Linear Algebra}
+
+\subsection{Vector Spaces}
+
+\begin{definition}[Vector Space]
+A vector space $V$ over a field $\mathbb{F}$ (typically $\mathbb{R}$ or $\mathbb{C}$) is a set with two operations:
+\begin{itemize}
+    \item Vector addition: $\mathbf{u} + \mathbf{v} \in V$ for $\mathbf{u}, \mathbf{v} \in V$
+    \item Scalar multiplication: $\alpha \mathbf{v} \in V$ for $\alpha \in \mathbb{F}$, $\mathbf{v} \in V$
+\end{itemize}
+satisfying 8 axioms (closure, associativity, commutativity, identity, inverse, and distributive properties).
+\end{definition}
+
+\begin{example}
+The space $\mathbb{R}^n$ with standard addition and scalar multiplication forms a vector space of dimension $n$.
+\end{example}
+
+\subsection{Linear Transformations}
+
+\begin{definition}[Linear Transformation]
+A function $T: V \to W$ between vector spaces is linear if:
+\begin{align}
+T(\alpha \mathbf{u} + \beta \mathbf{v}) = \alpha T(\mathbf{u}) + \beta T(\mathbf{v})
+\end{align}
+for all $\alpha, \beta \in \mathbb{F}$ and $\mathbf{u}, \mathbf{v} \in V$.
+\end{definition}
+
+Linear transformations can be represented as matrices. In our filtering context, the state transition operator $F$ and measurement operator $H$ are linear transformations.
+
+\subsection{Matrix Decompositions}
+
+\subsubsection{Singular Value Decomposition (SVD)}
+
+For any matrix $A \in \mathbb{R}^{m \times n}$, the SVD is:
+\begin{align}
+A = U \Sigma V^T
+\end{align}
+where:
+\begin{itemize}
+    \item $U \in \mathbb{R}^{m \times m}$: left singular vectors (orthonormal columns)
+    \item $\Sigma \in \mathbb{R}^{m \times n}$: diagonal matrix of singular values $\sigma_1 \geq \sigma_2 \geq \ldots \geq 0$
+    \item $V \in \mathbb{R}^{n \times n}$: right singular vectors (orthonormal columns)
+\end{itemize}
+
+\begin{infobox}
+The SVD is critical for:
+\begin{itemize}
+    \item Computing the pseudoinverse: $A^+ = V \Sigma^+ U^T$
+    \item Total Least Squares (TLS) regression
+    \item Understanding cointegration relationships
+\end{itemize}
+\end{infobox}
+
+\subsubsection{Eigenvalue Decomposition}
+
+For a symmetric matrix $A \in \mathbb{R}^{n \times n}$:
+\begin{align}
+A = Q \Lambda Q^T
+\end{align}
+where:
+\begin{itemize}
+    \item $Q$: matrix of eigenvectors (orthonormal)
+    \item $\Lambda$: diagonal matrix of eigenvalues
+\end{itemize}
+
+Key properties:
+\begin{align}
+\mathbf{v}^T A \mathbf{v} &= \sum_{i=1}^{n} \lambda_i v_i^2 \geq \lambda_{\min} \|\mathbf{v}\|^2 \\
+\text{trace}(A) &= \sum_{i=1}^{n} \lambda_i \\
+\det(A) &= \prod_{i=1}^{n} \lambda_i
+\end{align}
+
+\subsection{Positive Definite and Positive Semi-Definite Matrices}
+
+\begin{definition}[Positive Definiteness]
+A symmetric matrix $A$ is:
+\begin{itemize}
+    \item Positive Definite (PD) if $\mathbf{x}^T A \mathbf{x} > 0$ for all $\mathbf{x} \neq 0$
+    \item Positive Semi-Definite (PSD) if $\mathbf{x}^T A \mathbf{x} \geq 0$ for all $\mathbf{x}$
+\end{itemize}
+\end{definition}
+
+Equivalent conditions for PD matrices:
+\begin{align}
+\text{All eigenvalues } \lambda_i &> 0 \\
+\text{All leading principal minors } &> 0 \text{ (Sylvester criterion)} \\
+\exists L \text{ such that } A &= L L^T \text{ (Cholesky decomposition)}
+\end{align}
+
+\begin{infobox}
+In the Kalman filter, the covariance matrices $P$ must be PSD to represent valid uncertainties. Numerical errors can cause $P$ to lose this property, requiring stabilization techniques.
+\end{infobox}
+
+\section{Probability and Statistics Foundations}
+
+\subsection{Gaussian (Normal) Distributions}
+
+\begin{definition}[Multivariate Normal Distribution]
+A random vector $\mathbf{x} \in \mathbb{R}^n$ follows a multivariate normal distribution with mean $\boldsymbol{\mu} \in \mathbb{R}^n$ and covariance $\Sigma \in \mathbb{R}^{n \times n}$ (denoted $\mathbf{x} \sim \mathcal{N}(\boldsymbol{\mu}, \Sigma)$) if:
+\begin{align}
+p(\mathbf{x}) = \frac{1}{(2\pi)^{n/2} |\Sigma|^{1/2}} \exp\left(-\frac{1}{2}(\mathbf{x} - \boldsymbol{\mu})^T \Sigma^{-1} (\mathbf{x} - \boldsymbol{\mu})\right)
+\end{align}
+\end{definition}
+
+Key properties of Gaussian distributions:
+\begin{itemize}
+    \item Linear transformation preserves normality: if $\mathbf{x} \sim \mathcal{N}(\boldsymbol{\mu}, \Sigma)$, then $A\mathbf{x} \sim \mathcal{N}(A\boldsymbol{\mu}, A\Sigma A^T)$
+    \item Sum of independent Gaussians is Gaussian: $\mathbf{x} + \mathbf{y} \sim \mathcal{N}(\boldsymbol{\mu}_x + \boldsymbol{\mu}_y, \Sigma_x + \Sigma_y)$
+    \item Marginalization and conditioning preserve normality
+    \item Fully characterized by mean and covariance
+\end{itemize}
+
+\subsubsection{Gaussian Propagation Through Linear Systems}
+
+Given:
+\begin{align}
+\mathbf{x} &\sim \mathcal{N}(\boldsymbol{\mu}, \Sigma) \\
+\mathbf{y} &= A \mathbf{x} + \mathbf{b}
+\end{align}
+
+Then:
+\begin{align}
+\mathbf{y} &\sim \mathcal{N}(A\boldsymbol{\mu} + \mathbf{b}, A\Sigma A^T)
+\end{align}
+
+This is fundamental to the Kalman filter prediction step.
+
+\subsection{Conditional Gaussian Distributions}
+
+If $\mathbf{x} = [\mathbf{x}_1^T, \mathbf{x}_2^T]^T \sim \mathcal{N}(\boldsymbol{\mu}, \Sigma)$ with:
+\begin{align}
+\boldsymbol{\mu} = \begin{bmatrix} \boldsymbol{\mu}_1 \\ \boldsymbol{\mu}_2 \end{bmatrix}, \quad
+\Sigma = \begin{bmatrix} \Sigma_{11} & \Sigma_{12} \\ \Sigma_{21} & \Sigma_{22} \end{bmatrix}
+\end{align}
+
+Then the conditional distribution is:
+\begin{align}
+\mathbf{x}_1 | \mathbf{x}_2 &\sim \mathcal{N}(\boldsymbol{\mu}_{1|2}, \Sigma_{1|2})
+\end{align}
+where:
+\begin{align}
+\boldsymbol{\mu}_{1|2} &= \boldsymbol{\mu}_1 + \Sigma_{12} \Sigma_{22}^{-1} (\mathbf{x}_2 - \boldsymbol{\mu}_2) \\
+\Sigma_{1|2} &= \Sigma_{11} - \Sigma_{12} \Sigma_{22}^{-1} \Sigma_{21}
+\end{align}
+
+These equations form the core of the Kalman filter update step!
+
+\section{Time Series and Stochastic Processes}
+
+\subsection{Stochastic Processes}
+
+\begin{definition}[Stochastic Process]
+A stochastic process $\{X_t\}_{t \in T}$ is a collection of random variables indexed by time $t$. For discrete time, $T = \mathbb{Z}$ (or $\mathbb{N}$).
+\end{definition}
+
+Key properties:
+\begin{itemize}
+    \item \textbf{Mean function}: $\mu_t = E[X_t]$
+    \item \textbf{Autocovariance}: $\gamma_t(s) = \text{Cov}(X_t, X_s) = E[(X_t - \mu_t)(X_s - \mu_s)]$
+    \item \textbf{Autocorrelation}: $\rho_t(s) = \gamma_t(s) / \sqrt{\gamma_t(t) \gamma_t(s)}$
+\end{itemize}
+
+\subsection{Stationarity}
+
+\begin{definition}[Weak Stationarity]
+A process $\{X_t\}$ is weakly stationary if:
+\begin{align}
+E[X_t] &= \mu \text{ (constant)} \\
+\text{Var}(X_t) &= \sigma^2 \text{ (constant)} \\
+\text{Cov}(X_t, X_s) &= \gamma(t-s) \text{ (depends only on lag)}
+\end{align}
+\end{definition}
+
+\begin{definition}[Strong Stationarity]
+A process is strongly stationary if the joint distribution of $(X_{t_1}, \ldots, X_{t_n})$ is the same as $(X_{t_1+k}, \ldots, X_{t_n+k})$ for all $t_i$ and $k$.
+\end{definition}
+
+\subsection{ARMA Processes}
+
+The AutoRegressive Moving Average (ARMA(p,q)) process is:
+\begin{align}
+X_t = c + \sum_{i=1}^{p} \phi_i X_{t-i} + \varepsilon_t + \sum_{j=1}^{q} \theta_j \varepsilon_{t-j}
+\end{align}
+where $\varepsilon_t \sim \text{WN}(0, \sigma^2)$ (white noise).
+
+Special case: AR(1) process is key for pairs trading:
+\begin{align}
+X_t = c + \phi X_{t-1} + \varepsilon_t
+\end{align}
+
+\subsection{Unit Root Processes (I(1))}
+
+\begin{definition}[Order of Integration]
+A process $X_t$ is integrated of order $d$ (denoted $I(d)$) if it becomes stationary after $d$ differencing operations.
+\end{definition}
+
+An I(1) process (has one unit root):
+\begin{align}
+X_t = X_{t-1} + \varepsilon_t = X_0 + \sum_{j=1}^{t} \varepsilon_j
+\end{align}
+
+Key properties:
+\begin{itemize}
+    \item Non-stationary with unbounded variance
+    \item "Random walk" behavior
+    \item Difference is stationary: $\Delta X_t = X_t - X_{t-1} = \varepsilon_t$ is I(0)
+\end{itemize}
+
+\begin{infobox}
+\textbf{Critical for Pairs Trading:} Individual stock prices are typically I(1). However, linear combinations of cointegrated I(1) series can be I(0) (stationary). This is what we exploit!
+\end{infobox}
+
+\section{Hypothesis Testing Framework}
+
+\subsection{Null and Alternative Hypotheses}
+
+\begin{itemize}
+    \item \textbf{Null hypothesis} $H_0$: Statement we attempt to reject
+    \item \textbf{Alternative hypothesis} $H_1$: Statement we accept if $H_0$ is rejected
+\end{itemize}
+
+Type I and Type II errors:
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+& $H_0$ True & $H_0$ False \\
+\hline
+Reject $H_0$ & Type I Error ($\alpha$) & Correct \\
+\hline
+Fail to Reject $H_0$ & Correct & Type II Error ($\beta$) \\
+\hline
+\end{tabular}
+\caption{Type I and Type II Errors}
+\end{table}
+
+\subsection{Test Statistics and P-values}
+
+For a test statistic $T$ computed from data:
+\begin{align}
+\text{p-value} = P(T_{\text{observed}} | H_0 \text{ is true})
+\end{align}
+
+Decision rule:
+\begin{itemize}
+    \item If p-value $< \alpha$ (typically 0.05), reject $H_0$
+    \item If p-value $\geq \alpha$, fail to reject $H_0$
+\end{itemize}
+
+\subsection{Likelihood Ratio Test}
+
+For competing hypotheses $H_0$ and $H_1$:
+\begin{align}
+\text{LR} = \frac{L(\theta_1 | \text{data})}{L(\theta_0 | \text{data})}
+\end{align}
+
+The likelihood ratio test rejects $H_0$ if $\text{LR} > c$ for some threshold $c$.
+
+Under $H_0$, the log-likelihood ratio satisfies:
+\begin{align}
+-2 \ln(\text{LR}) \sim \chi^2_{\text{df}} \quad \text{(asymptotically)}
+\end{align}
+where df = number of additional parameters in $H_1$.
+
+% ============================================================================
+% CHAPTER 4: STATE-SPACE MODELS
+% ============================================================================
+\chapter{State-Space Models and Linear Dynamical Systems}
+
+\section{State-Space Formulation}
+
+\subsection{General Linear State-Space Model}
+
+The canonical form of a linear state-space system is:
+\begin{align}
+\text{State equation:} \quad \mathbf{x}_k &= F_k \mathbf{x}_{k-1} + \mathbf{w}_k \label{eq:state_eq} \\
+\text{Measurement equation:} \quad \mathbf{z}_k &= H_k \mathbf{x}_k + \mathbf{v}_k \label{eq:meas_eq}
+\end{align}
+
+where:
+\begin{itemize}
+    \item $\mathbf{x}_k \in \mathbb{R}^n$: state vector at time $k$
+    \item $\mathbf{z}_k \in \mathbb{R}^m$: measurement/observation vector
+    \item $F_k \in \mathbb{R}^{n \times n}$: state transition matrix
+    \item $H_k \in \mathbb{R}^{m \times n}$: measurement matrix
+    \item $\mathbf{w}_k \in \mathbb{R}^n$: process noise, $\mathbf{w}_k \sim \mathcal{N}(0, Q_k)$
+    \item $\mathbf{v}_k \in \mathbb{R}^m$: measurement noise, $\mathbf{v}_k \sim \mathcal{N}(0, R_k)$
+    \item $\mathbf{w}_k$ and $\mathbf{v}_k$ are independent, and independent across time
+\end{itemize}
+
+\begin{infobox}
+\textbf{Interpretation:}
+\begin{itemize}
+    \item State equation describes how the hidden state evolves
+    \item Measurement equation describes what we can observe
+    \item Noise terms capture model uncertainty and measurement error
+\end{itemize}
+\end{infobox}
+
+\subsection{Time-Invariant Case}
+
+When $F_k = F$, $H_k = H$, $Q_k = Q$, $R_k = R$ for all $k$:
+\begin{align}
+\mathbf{x}_k &= F \mathbf{x}_{k-1} + \mathbf{w}_k \\
+\mathbf{z}_k &= H \mathbf{x}_k + \mathbf{v}_k
+\end{align}
+
+\section{Stability and Observability}
+
+\subsection{Controllability and Reachability}
+
+\begin{definition}[Controllability]
+The system $(F, G)$ is controllable if the controllability matrix:
+\begin{align}
+\mathcal{C} = [G, FG, F^2G, \ldots, F^{n-1}G]
+\end{align}
+has full rank $n$.
+\end{definition}
+
+Intuition: Controllability means we can drive the system from any initial state to any desired state using appropriate control inputs.
+
+\subsection{Observability}
+
+\begin{definition}[Observability]
+The system $(H, F)$ is observable if the observability matrix:
+\begin{align}
+\mathcal{O} = \begin{bmatrix} H \\ HF \\ HF^2 \\ \vdots \\ HF^{n-1} \end{bmatrix}
+\end{align}
+has full rank $n$.
+\end{definition}
+
+Intuition: Observability means we can determine the entire state trajectory from measurement history.
+
+\begin{infobox}
+\textbf{Fundamental Result (Kalman Decomposition):} A system can be decomposed into four subsystems: controllable and observable, controllable but unobservable, unobservable but controllable, and neither. Only the observable, controllable part is relevant for filtering and control.
+\end{infobox}
+
+\subsection{System Stability}
+
+\begin{definition}[Stability]
+The system $\mathbf{x}_k = F \mathbf{x}_{k-1}$ is stable if all eigenvalues of $F$ satisfy $|\lambda_i| < 1$.
+\end{definition}
+
+Equivalently:
+\begin{align}
+\lim_{k \to \infty} \|F^k\| &= 0
+\end{align}
+
+\begin{remark}
+In statistical arbitrage, we typically work with mean-reverting processes, which have stable dynamics (eigenvalues inside unit circle).
+\end{remark}
+
+\section{Solution of Linear State-Space Systems}
+
+\subsection{Homogeneous Solution}
+
+For the unforced system $\mathbf{x}_k = F \mathbf{x}_{k-1}$ with initial condition $\mathbf{x}_0$:
+\begin{align}
+\mathbf{x}_k = F^k \mathbf{x}_0
+\end{align}
+
+This is the state transition formula. If $F$ has eigendecomposition $F = Q \Lambda Q^{-1}$:
+\begin{align}
+F^k = Q \Lambda^k Q^{-1}
+\end{align}
+
+\subsection{Particular Solution (Forced System)}
+
+For $\mathbf{x}_k = F \mathbf{x}_{k-1} + G \mathbf{u}_k$ with given input sequence $\{\mathbf{u}_k\}$:
+\begin{align}
+\mathbf{x}_k = F^k \mathbf{x}_0 + \sum_{j=0}^{k-1} F^{k-1-j} G \mathbf{u}_{j+1}
+\end{align}
+
+\section{Examples of State-Space Systems}
+
+\subsection{Example 1: Random Walk}
+
+The simplest system modeling a non-stationary process:
+\begin{align}
+x_k &= x_{k-1} + w_k \\
+z_k &= x_k + v_k
+\end{align}
+
+Here $F = 1$, $H = 1$, and we observe a noisy version of the true value.
+
+\subsection{Example 2: Constant Velocity Model}
+
+Tracking an object with constant velocity:
+\begin{align}
+\begin{bmatrix} p_k \\ v_k \end{bmatrix} &= \begin{bmatrix} 1 & \Delta t \\ 0 & 1 \end{bmatrix} \begin{bmatrix} p_{k-1} \\ v_{k-1} \end{bmatrix} + \begin{bmatrix} w_k^p \\ w_k^v \end{bmatrix} \\
+z_k &= [1, 0] \begin{bmatrix} p_k \\ v_k \end{bmatrix} + v_k
+\end{align}
+
+\subsection{Example 3: Local Level + Trend Model}
+
+\begin{align}
+\begin{bmatrix} \mu_k \\ \tau_k \end{bmatrix} &= \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix} \begin{bmatrix} \mu_{k-1} \\ \tau_{k-1} \end{bmatrix} + \begin{bmatrix} w_k^\mu \\ w_k^\tau \end{bmatrix} \\
+z_k &= [1, 0] \begin{bmatrix} \mu_k \\ \tau_k \end{bmatrix} + v_k
+\end{align}
+
+\subsection{Example 4: AR(p) Process as State-Space}
+
+An AR(p) process:
+\begin{align}
+x_k = \phi_1 x_{k-1} + \ldots + \phi_p x_{k-p} + w_k
+\end{align}
+
+Can be written in state-space form as:
+\begin{align}
+\begin{bmatrix} x_k \\ x_{k-1} \\ \vdots \\ x_{k-p+1} \end{bmatrix} &= \begin{bmatrix} \phi_1 & \phi_2 & \cdots & \phi_p \\ 1 & 0 & \cdots & 0 \\ 0 & 1 & \cdots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \cdots & 0 \end{bmatrix} \begin{bmatrix} x_{k-1} \\ x_{k-2} \\ \vdots \\ x_{k-p} \end{bmatrix} + \begin{bmatrix} w_k \\ 0 \\ \vdots \\ 0 \end{bmatrix} \\
+z_k &= [1, 0, \ldots, 0] \begin{bmatrix} x_k \\ x_{k-1} \\ \vdots \\ x_{k-p} \end{bmatrix}
+\end{align}
+
+\section{Likelihood Function for State-Space Models}
+
+\subsection{One-Step Ahead Prediction Decomposition}
+
+The likelihood can be decomposed as:
+\begin{align}
+L(\mathbf{z}_{1:T}) = \prod_{k=1}^{T} p(z_k | \mathbf{z}_{1:k-1})
+\end{align}
+
+where $p(z_k | \mathbf{z}_{1:k-1})$ is the one-step ahead prediction error distribution.
+
+For Gaussian systems:
+\begin{align}
+z_k | \mathbf{z}_{1:k-1} &\sim \mathcal{N}(\hat{z}_{k|k-1}, S_k) \\
+\hat{z}_{k|k-1} &= H_k \hat{x}_{k|k-1} \\
+S_k &= H_k P_{k|k-1} H_k^T + R_k
+\end{align}
+
+The log-likelihood is:
+\begin{align}
+\ln L = -\frac{1}{2} \sum_{k=1}^{T} \left[ m \ln(2\pi) + \ln|S_k| + (z_k - \hat{z}_{k|k-1})^T S_k^{-1} (z_k - \hat{z}_{k|k-1}) \right]
+\end{align}
+
+\subsection{Information Filter Form}
+
+Alternative parameterization using information matrix $Y_k = P_k^{-1}$:
+\begin{align}
+Y_k &= [F_k P_{k-1}^{-1} F_k^T + Q_k^{-1}]^{-1} \\
+\mathbf{y}_k &= Y_k \hat{x}_{k|k}
+\end{align}
+
+This formulation is useful for numerical stability and for systems with sparse structure.
+
+% ============================================================================
+% CHAPTER 5: BAYESIAN FILTERING THEORY
+% ============================================================================
+\chapter{Bayesian Filtering Theory}
+
+\section{Recursive Bayesian Filtering Framework}
+
+\subsection{Core Recursion}
+
+The goal of recursive filtering is to compute the posterior distribution of the state given observations:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k})
+\end{align}
+
+This satisfies a recursive formula. Assuming conditional independence (Markov property):
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k}) \propto p(\mathbf{z}_k | \mathbf{x}_k) \int p(\mathbf{x}_k | \mathbf{x}_{k-1}) p(\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}) d\mathbf{x}_{k-1}
+\end{align}
+
+This involves two steps:
+
+\subsection{Prediction Step}
+
+Given $p(\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1})$, predict one step ahead:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k-1}) = \int p(\mathbf{x}_k | \mathbf{x}_{k-1}) p(\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}) d\mathbf{x}_{k-1}
+\end{align}
+
+Intuition: We propagate the uncertainty forward using the state transition model.
+
+\subsection{Update (Correction) Step}
+
+Given the prediction and new observation:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k}) = \frac{p(\mathbf{z}_k | \mathbf{x}_k) p(\mathbf{x}_k | \mathbf{z}_{1:k-1})}{p(\mathbf{z}_k | \mathbf{z}_{1:k-1})}
+\end{align}
+
+The denominator is the marginal likelihood:
+\begin{align}
+p(\mathbf{z}_k | \mathbf{z}_{1:k-1}) = \int p(\mathbf{z}_k | \mathbf{x}_k) p(\mathbf{x}_k | \mathbf{z}_{1:k-1}) d\mathbf{x}_k
+\end{align}
+
+\section{Bayesian Filtering Algorithms}
+
+\subsection{General Recursive Algorithm}
+
+\begin{algorithmbox}[Recursive Bayesian Filtering]
+\begin{verbatim}
+
+_0)$, measurement sequence $\mathbf{z}_{1:T}$
+_k | \mathbf{z}_{1:k})$ for $k = 1, \ldots, T$
+Initialize $p(\mathbf{x}_0 | \mathbf{z}_{1:0}) = p(\mathbf{x}_0)$\
+For $k = 1$ to $T$:
+    Prediction Step\
+    $p(\mathbf{x}_k | \mathbf{z}_{1:k-1}) \propto \int p(\mathbf{x}_k | \mathbf{x}_{k-1}) p(\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}) d\mathbf{x}_{k-1}$\
+    Update Step\
+    $p(\mathbf{x}_k | \mathbf{z}_{1:k}) \propto p(\mathbf{z}_k | \mathbf{x}_k) p(\mathbf{x}_k | \mathbf{z}_{1:k-1})$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Gaussian Filtering (Kalman Filter)}
+
+For linear Gaussian systems, the posterior is Gaussian and can be represented exactly by its mean and covariance.
+
+\subsection{Filtered Distribution}
+
+We maintain:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k}) &= \mathcal{N}(\hat{\mathbf{x}}_{k|k}, P_{k|k})
+\end{align}
+
+\subsection{Prediction Distribution}
+
+Using properties of Gaussian propagation through linear systems:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k-1}) &= \mathcal{N}(\hat{\mathbf{x}}_{k|k-1}, P_{k|k-1}) \\
+\hat{\mathbf{x}}_{k|k-1} &= F_k \hat{\mathbf{x}}_{k-1|k-1} \\
+P_{k|k-1} &= F_k P_{k-1|k-1} F_k^T + Q_k
+\end{align}
+
+\subsection{Update Distribution}
+
+Using the conditional Gaussian formula with measurement $\mathbf{z}_k$:
+\begin{align}
+\hat{\mathbf{x}}_{k|k} &= \hat{\mathbf{x}}_{k|k-1} + K_k (\mathbf{z}_k - H_k \hat{\mathbf{x}}_{k|k-1}) \\
+P_{k|k} &= (I - K_k H_k) P_{k|k-1}
+\end{align}
+
+where the Kalman gain is:
+\begin{align}
+K_k = P_{k|k-1} H_k^T (H_k P_{k|k-1} H_k^T + R_k)^{-1} = P_{k|k-1} H_k^T S_k^{-1}
+\end{align}
+
+and $S_k = H_k P_{k|k-1} H_k^T + R_k$ is the innovation covariance.
+
+\section{Non-Gaussian Filters}
+
+When the system is nonlinear or non-Gaussian, we cannot maintain an exact analytical solution.
+
+\subsection{Particle Filtering}
+
+Represent the posterior using a set of weighted samples ("particles"):
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k}) \approx \sum_{i=1}^{N} w_k^{(i)} \delta(\mathbf{x}_k - \mathbf{x}_k^{(i)})
+\end{align}
+
+Algorithm:
+\begin{algorithmbox}[Particle Filter Algorithm]
+\begin{verbatim}
+
+_{k-1}^{(i)}, w_{k-1}^{(i)})\}_{i=1}^N$
+_k^{(i)}, w_k^{(i)})\}_{i=1}^N$
+For $i = 1$ to $N$:
+    Sample: $\mathbf{x}_k^{(i)} \sim p(\mathbf{x}_k | \mathbf{x}_{k-1}^{(i)})$\
+    Evaluate: $w_k^{(i)} = w_{k-1}^{(i)} \cdot p(\mathbf{z}_k | \mathbf{x}_k^{(i)})$\
+
+Normalize: $w_k^{(i)} \leftarrow w_k^{(i)} / \sum_{j=1}^N w_k^{(j)}$\
+\If{effective sample size $< N_{\text{threshold}}$}{
+    Resample: draw $N$ indices from $\{1, \ldots, N\}$ with probabilities $w_k^{(i)}$\
+    Reset: $w_k^{(i)} \leftarrow 1/N$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Forward-Backward Algorithms}
+
+Beyond filtering (forward in time), we can perform smoothing (using future information).
+
+\subsection{Forward Pass}
+
+Standard Kalman filter, computing $p(\mathbf{x}_k | \mathbf{z}_{1:k})$ for all $k$.
+
+\subsection{Backward Pass}
+
+Given the forward pass results, compute the smoothed estimates:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:T}) \quad \text{for } k = T-1, \ldots, 1
+\end{align}
+
+The backward recursion is:
+\begin{align}
+\hat{\mathbf{x}}_{k|T} &= \hat{\mathbf{x}}_{k|k} + C_k (\hat{\mathbf{x}}_{k+1|T} - \hat{\mathbf{x}}_{k+1|k}) \\
+P_{k|T} &= P_{k|k} + C_k (P_{k+1|T} - P_{k+1|k}) C_k^T
+\end{align}
+
+where the smoother gain is:
+\begin{align}
+C_k = P_{k|k} F_{k+1}^T P_{k+1|k}^{-1}
+\end{align}
+
+\begin{infobox}
+Smoothing is useful for post-hoc analysis and parameter estimation, but not for real-time trading (requires future data).
+\end{infobox}
+
+% ============================================================================
+% CHAPTER 6: THE KALMAN FILTER - COMPLETE THEORY
+% ============================================================================
+\chapter{The Kalman Filter: Complete Derivation and Theory}
+
+\section{Historical Context and Significance}
+
+The Kalman filter, introduced by Rudolf E. Kalman in 1960, is one of the most important algorithms in control theory, signal processing, and quantitative finance. It provides an optimal recursive algorithm for estimating the state of a linear Gaussian system from noisy measurements.
+
+\begin{infobox}
+\textbf{Why Kalman Filter for Pairs Trading?}
+\begin{itemize}
+    \item Dynamically estimates time-varying hedge ratio
+    \item Provides uncertainty estimates for position sizing
+    \item Optimal for Gaussian systems (provably minimizes MSE)
+    \item Computationally efficient (O(n³) per step)
+    \item Naturally handles missing data
+\end{itemize}
+\end{infobox}
+
+\section{Complete Derivation from First Principles}
+
+\subsection{Problem Setup}
+
+We observe a sequence of noisy measurements $\mathbf{z}_1, \mathbf{z}_2, \ldots, \mathbf{z}_T$ of a hidden state $\mathbf{x}_1, \mathbf{x}_2, \ldots, \mathbf{x}_T$ that evolves according to:
+\begin{align}
+\mathbf{x}_k &= F \mathbf{x}_{k-1} + \mathbf{w}_k \quad \text{with} \quad \mathbf{w}_k \sim \mathcal{N}(0, Q) \\
+\mathbf{z}_k &= H \mathbf{x}_k + \mathbf{v}_k \quad \text{with} \quad \mathbf{v}_k \sim \mathcal{N}(0, R)
+\end{align}
+
+Goal: Compute the optimal estimate $\hat{\mathbf{x}}_{k|k}$ and uncertainty $P_{k|k}$ given observations up to time $k$.
+
+\subsection{Optimal Estimation Framework}
+
+For a linear system with Gaussian noise, the optimal estimate (minimizing mean squared error) is the conditional mean:
+\begin{align}
+\hat{\mathbf{x}}_{k|k} = E[\mathbf{x}_k | \mathbf{z}_{1:k}]
+\end{align}
+
+This satisfies the Wiener-Hopf equation. We'll show the Kalman filter solves this recursively.
+
+\subsection{Prediction Step Derivation}
+
+Starting from the filtered estimate at time $k-1$:
+\begin{align}
+\hat{\mathbf{x}}_{k-1|k-1} = E[\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}]
+\end{align}
+
+Apply the state equation:
+\begin{align}
+\mathbf{x}_k = F \mathbf{x}_{k-1} + \mathbf{w}_k
+\end{align}
+
+Taking expectations:
+\begin{align}
+E[\mathbf{x}_k | \mathbf{z}_{1:k-1}] &= F E[\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}] + E[\mathbf{w}_k | \mathbf{z}_{1:k-1}] \\
+\hat{\mathbf{x}}_{k|k-1} &= F \hat{\mathbf{x}}_{k-1|k-1}
+\end{align}
+
+For the predicted covariance, we use the law of total variance:
+\begin{align}
+P_{k|k-1} &= \text{Var}(\mathbf{x}_k | \mathbf{z}_{1:k-1}) \\
+&= E[\text{Var}(\mathbf{x}_k | \mathbf{x}_{k-1}, \mathbf{z}_{1:k-1}) | \mathbf{z}_{1:k-1}] + \text{Var}(E[\mathbf{x}_k | \mathbf{x}_{k-1}, \mathbf{z}_{1:k-1}] | \mathbf{z}_{1:k-1})
+\end{align}
+
+The inner variance is due to the process noise:
+\begin{align}
+\text{Var}(F \mathbf{x}_{k-1} + \mathbf{w}_k | \mathbf{x}_{k-1}) = Q
+\end{align}
+
+The outer variance comes from uncertainty in $\mathbf{x}_{k-1}$:
+\begin{align}
+\text{Var}(F E[\mathbf{x}_{k-1} | \mathbf{x}_{k-1}, \mathbf{z}_{1:k-1}] | \mathbf{z}_{1:k-1}) &= \text{Var}(F \mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}) \\
+&= F \text{Var}(\mathbf{x}_{k-1} | \mathbf{z}_{1:k-1}) F^T \\
+&= F P_{k-1|k-1} F^T
+\end{align}
+
+Combining:
+\begin{align}
+P_{k|k-1} = F P_{k-1|k-1} F^T + Q
+\end{align}
+
+\begin{formulabox}
+\textbf{Prediction Step:}
+\begin{align}
+\hat{\mathbf{x}}_{k|k-1} &= F \hat{\mathbf{x}}_{k-1|k-1} \\
+P_{k|k-1} &= F P_{k-1|k-1} F^T + Q
+\end{align}
+\end{formulabox}
+
+\subsection{Update Step Derivation}
+
+Now we observe $\mathbf{z}_k$ and want to compute the posterior:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k}) \propto p(\mathbf{z}_k | \mathbf{x}_k) p(\mathbf{x}_k | \mathbf{z}_{1:k-1})
+\end{align}
+
+Both terms are Gaussian:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k-1}) &= \mathcal{N}(\hat{\mathbf{x}}_{k|k-1}, P_{k|k-1}) \\
+p(\mathbf{z}_k | \mathbf{x}_k) &= \mathcal{N}(H \mathbf{x}_k, R)
+\end{align}
+
+The product of Gaussians is Gaussian. The posterior mean and covariance are given by the conditional Gaussian formula.
+
+Define the innovation (prediction error):
+\begin{align}
+\mathbf{y}_k = \mathbf{z}_k - H \hat{\mathbf{x}}_{k|k-1}
+\end{align}
+
+The innovation has covariance:
+\begin{align}
+S_k = H P_{k|k-1} H^T + R
+\end{align}
+
+The cross-covariance between state and innovation is:
+\begin{align}
+\text{Cov}(\mathbf{x}_k, \mathbf{y}_k | \mathbf{z}_{1:k-1}) = P_{k|k-1} H^T
+\end{align}
+
+The updated estimate is:
+\begin{align}
+\hat{\mathbf{x}}_{k|k} &= \hat{\mathbf{x}}_{k|k-1} + P_{k|k-1} H^T S_k^{-1} \mathbf{y}_k \\
+&= \hat{\mathbf{x}}_{k|k-1} + K_k (\mathbf{z}_k - H \hat{\mathbf{x}}_{k|k-1})
+\end{align}
+
+where the Kalman gain is:
+\begin{align}
+K_k = P_{k|k-1} H^T S_k^{-1} = P_{k|k-1} H^T (H P_{k|k-1} H^T + R)^{-1}
+\end{align}
+
+The updated covariance uses the Sherman-Morrison formula:
+\begin{align}
+P_{k|k} &= P_{k|k-1} - P_{k|k-1} H^T S_k^{-1} H P_{k|k-1} \\
+&= (I - K_k H) P_{k|k-1} \\
+&= P_{k|k-1} - K_k S_k K_k^T
+\end{align}
+
+\begin{formulabox}
+\textbf{Update Step:}
+\begin{align}
+\mathbf{y}_k &= \mathbf{z}_k - H \hat{\mathbf{x}}_{k|k-1} \quad \text{(innovation)} \\
+S_k &= H P_{k|k-1} H^T + R \quad \text{(innovation covariance)} \\
+K_k &= P_{k|k-1} H^T S_k^{-1} \quad \text{(Kalman gain)} \\
+\hat{\mathbf{x}}_{k|k} &= \hat{\mathbf{x}}_{k|k-1} + K_k \mathbf{y}_k \\
+P_{k|k} &= (I - K_k H) P_{k|k-1}
+\end{align}
+\end{formulabox}
+
+\section{Complete Kalman Filter Algorithm}
+
+\begin{algorithmbox}[Kalman Filter Algorithm]
+\begin{verbatim}
+
+}_{0|0}$, initial covariance $P_{0|0}$
+}_{k|k}\}_{k=1}^T$ and covariances $\{P_{k|k}\}_{k=1}^T$
+For $k = 1$ to $T$:
+    \textbf{Prediction Step:}\
+    $\hat{\mathbf{x}}_{k|k-1} \leftarrow F \hat{\mathbf{x}}_{k-1|k-1}$\
+    $P_{k|k-1} \leftarrow F P_{k-1|k-1} F^T + Q$\
+
+    \textbf{Update Step:}\
+    $\mathbf{y}_k \leftarrow \mathbf{z}_k - H \hat{\mathbf{x}}_{k|k-1}$\
+    $S_k \leftarrow H P_{k|k-1} H^T + R$\
+    $K_k \leftarrow P_{k|k-1} H^T S_k^{-1}$\
+    $\hat{\mathbf{x}}_{k|k} \leftarrow \hat{\mathbf{x}}_{k|k-1} + K_k \mathbf{y}_k$\
+    $P_{k|k} \leftarrow (I - K_k H) P_{k|k-1}$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Information Filter Formulation}
+
+An alternative parameterization that's numerically more stable uses the information matrix $Y_k = P_k^{-1}$ and information vector $\mathbf{y}_k = P_k^{-1} \hat{\mathbf{x}}_k$:
+
+\begin{algorithmbox}[Information Filter]
+\begin{verbatim}
+
+\textbf{Prediction Step:}\
+$Y_{k|k-1} \leftarrow [F Y_{k-1|k-1}^{-1} F^T + Q]^{-1}$\
+$\mathbf{y}_{k|k-1} \leftarrow Y_{k|k-1} F Y_{k-1|k-1}^{-1} \mathbf{y}_{k-1|k-1}$\
+
+\textbf{Update Step:}\
+$Y_{k|k} \leftarrow Y_{k|k-1} + H^T R^{-1} H$\
+$\mathbf{y}_{k|k} \leftarrow \mathbf{y}_{k|k-1} + H^T R^{-1} \mathbf{z}_k$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Optimality of the Kalman Filter}
+
+\begin{theorem}[Optimality of Kalman Filter]
+Among all unbiased linear filters for a linear Gaussian system, the Kalman filter minimizes the mean squared error (MSE):
+\begin{align}
+E[\|\mathbf{x}_k - \hat{\mathbf{x}}_{k|k}\|^2] \leq E[\|\mathbf{x}_k - \hat{\mathbf{x}}_k^*\|^2]
+\end{align}
+for any other unbiased linear estimate $\hat{\mathbf{x}}_k^*$. Moreover, $\hat{\mathbf{x}}_{k|k}$ is also optimal (Bayesian optimal) even among nonlinear estimators for this problem.
+\end{theorem}
+
+\begin{proof}[Sketch]
+The Kalman filter is the posterior mean of a Gaussian distribution, which is optimal by standard decision theory. For linear systems with Gaussian noise, it's also optimal among all (nonlinear) estimators.
+\end{proof}
+
+\section{Steady-State Kalman Filter}
+
+For time-invariant systems, the Kalman gain eventually converges to a constant value. Define the steady-state covariance $P_\infty$ satisfying the Riccati equation:
+\begin{align}
+P_\infty = F P_\infty F^T + Q - F P_\infty H^T (H P_\infty H^T + R)^{-1} H P_\infty F^T
+\end{align}
+
+This can be solved using:
+\begin{algorithmbox}[Steady-State Kalman Filter Computation]
+\begin{verbatim}
+
+ - P_{n-1}\| < \epsilon$}{
+    $S_n = H P_{n-1} H^T + R$\
+    $K_n = P_{n-1} H^T S_n^{-1}$\
+    $P_n = (I - K_n H) P_{n-1} F^T \cdot [F P_{n-1} F^T + Q] \cdot (I - K_n H)^T + Q$\
+
+    Actually, more efficiently:\
+    $P_n = F P_{n-1} F^T + Q - F P_{n-1} H^T (H P_{n-1} H^T + R)^{-1} H P_{n-1} F^T$\
+
+$K_\infty = P_\infty H^T (H P_\infty H^T + R)^{-1}$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+Benefits of steady-state filter:
+\begin{itemize}
+    \item Constant computational cost (no matrix update)
+    \item Pre-computed gains reduce real-time computation
+    \item Useful when system is time-invariant
+\end{itemize}
+
+\section{Practical Implementation Considerations}
+
+\subsection{Numerical Stability}
+
+\begin{warningbox}
+The covariance matrix $P_{k|k}$ can become non-positive-definite due to numerical errors, especially with:
+\begin{itemize}
+    \item High measurement noise ($R$ very small)
+    \item Small state process noise ($Q$ near zero)
+    \item Large condition numbers (stiff systems)
+\end{itemize}
+\end{warningbox}
+
+Solutions:
+
+\begin{enumerate}
+    \item \textbf{Joseph Form Covariance Update} (numerically stable):
+    \begin{align}
+    P_{k|k} = (I - K_k H) P_{k|k-1} (I - K_k H)^T + K_k R K_k^T
+    \end{align}
+
+    \item \textbf{Square Root Filters}: Work directly with $L_k$ where $P_k = L_k L_k^T$
+    \begin{align}
+    [L_P, L_Q, L_R] = \text{QR}(\begin{bmatrix} F L_{k-1} & \sqrt{Q} \\ H F L_{k-1} & \sqrt{R} \end{bmatrix})
+    \end{align}
+    Update using QR decomposition rather than matrix inversion.
+
+    \item \textbf{Information Filter}: Work with $Y_k = P_k^{-1}$ to avoid explicit inversion of $P_k$
+\end{enumerate}
+
+\subsection{Initialization}
+
+Initial state $\hat{\mathbf{x}}_{0|0}$ and covariance $P_{0|0}$ critically affect transient behavior.
+
+\begin{itemize}
+    \item If prior is known: use it directly
+    \item If uncertain about state: use large $P_{0|0}$ (high uncertainty)
+    \item Never use $P_{0|0} = 0$ (over-confident)
+\end{itemize}
+
+\subsection{Tuning Q and R}
+
+These noise matrices control the filter behavior:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|p{4cm}|p{3cm}|}
+\hline
+\textbf{Parameter} & \textbf{Effect} & \textbf{Tuning} \\
+\hline
+$Q$ (too small) & Filter trusts model too much, slow response & Increase if filter lags \\
+\hline
+$Q$ (too large) & Filter trusts observations too much, jumpy & Decrease if filter is noisy \\
+\hline
+$R$ (too small) & Over-confident in measurements & Estimate from measurement noise \\
+\hline
+$R$ (too large) & Under-confident in measurements & Estimate from measurement noise \\
+\hline
+\end{tabular}
+\caption{Q and R Tuning Guide}
+\end{table}
+
+In practice, estimate $R$ from data (measurement noise variance). Tune $Q$ adaptively or via cross-validation.
+
+\section{Extended Kalman Filter (EKF)}
+
+For nonlinear systems:
+\begin{align}
+\mathbf{x}_k &= \mathbf{f}_k(\mathbf{x}_{k-1}) + \mathbf{w}_k \\
+\mathbf{z}_k &= \mathbf{h}_k(\mathbf{x}_k) + \mathbf{v}_k
+\end{align}
+
+Linearize around the estimate:
+\begin{align}
+F_k &= \frac{\partial \mathbf{f}_k}{\partial \mathbf{x}}\bigg|_{\hat{\mathbf{x}}_{k-1|k-1}} \\
+H_k &= \frac{\partial \mathbf{h}_k}{\partial \mathbf{x}}\bigg|_{\hat{\mathbf{x}}_{k|k-1}}
+\end{align}
+
+Apply standard Kalman filter with these Jacobian matrices:
+
+\begin{algorithmbox}[Extended Kalman Filter]
+\begin{verbatim}
+
+\textbf{Prediction Step:}\
+$\hat{\mathbf{x}}_{k|k-1} \leftarrow \mathbf{f}_k(\hat{\mathbf{x}}_{k-1|k-1})$\
+$F_k \leftarrow \frac{\partial \mathbf{f}_k}{\partial \mathbf{x}}\big|_{\hat{\mathbf{x}}_{k-1|k-1}}$\
+$P_{k|k-1} \leftarrow F_k P_{k-1|k-1} F_k^T + Q_k$\
+
+\textbf{Update Step:}\
+$H_k \leftarrow \frac{\partial \mathbf{h}_k}{\partial \mathbf{x}}\big|_{\hat{\mathbf{x}}_{k|k-1}}$\
+$S_k \leftarrow H_k P_{k|k-1} H_k^T + R_k$\
+$K_k \leftarrow P_{k|k-1} H_k^T S_k^{-1}$\
+$\hat{\mathbf{x}}_{k|k} \leftarrow \hat{\mathbf{x}}_{k|k-1} + K_k (\mathbf{z}_k - \mathbf{h}_k(\hat{\mathbf{x}}_{k|k-1}))$\
+$P_{k|k} \leftarrow (I - K_k H_k) P_{k|k-1}$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\begin{warningbox}
+EKF is suboptimal because:
+\begin{itemize}
+    \item Linearization errors accumulate
+    \item Posterior may not be Gaussian
+    \item Can diverge for highly nonlinear systems
+\end{itemize}
+Solutions: Unscented Kalman Filter (UKF) or particle filters.
+\end{warningbox}
+
+\section{Unscented Kalman Filter (UKF)}
+
+The UKF avoids explicit Jacobians by using the unscented transform: propagate carefully chosen sample points (sigma points) through the nonlinear functions.
+
+\subsection{Sigma Point Selection}
+
+For an $n$-dimensional state with covariance $P$, select $2n+1$ sigma points:
+\begin{align}
+\mathcal{X}_0^{[i]} &= \hat{\mathbf{x}} \\
+\mathcal{X}_{+}^{[i]} &= \hat{\mathbf{x}} + \sqrt{(n+\lambda) P}_{[i]} \quad i = 1, \ldots, n \\
+\mathcal{X}_{-}^{[i]} &= \hat{\mathbf{x}} - \sqrt{(n+\lambda) P}_{[i]} \quad i = 1, \ldots, n
+\end{align}
+
+where $\lambda = \alpha^2 (n + \kappa) - n$ is a scaling parameter.
+
+\subsection{Unscented Transform}
+
+Propagate each sigma point through the nonlinear function:
+\begin{align}
+\mathcal{Y}^{[i]} = \mathbf{f}(\mathcal{X}^{[i]})
+\end{align}
+
+Compute mean and covariance from transformed points:
+\begin{align}
+\mu &= \sum_{i=0}^{2n} W_m^{[i]} \mathcal{Y}^{[i]} \\
+\Sigma &= \sum_{i=0}^{2n} W_c^{[i]} (\mathcal{Y}^{[i]} - \mu)(\mathcal{Y}^{[i]} - \mu)^T
+\end{align}
+
+with weights $W_m^{[0]} = \lambda/(n+\lambda)$, $W_c^{[0]} = \lambda/(n+\lambda) + 1 - \alpha^2 + \beta$, and $W_m^{[i]} = W_c^{[i]} = 1/(2(n+\lambda))$ for $i > 0$.
+
+\begin{successbox}
+\textbf{Advantages of UKF:}
+\begin{itemize}
+    \item No Jacobian computation
+    \item More accurate than EKF for nonlinear systems
+    \item Only slight increase in computational complexity
+    \item Handles higher-order moments better
+\end{itemize}
+\end{successbox}
+
+\section{Particle Filters}
+
+For highly nonlinear or non-Gaussian systems, represent the state distribution using weighted particles:
+\begin{align}
+p(\mathbf{x}_k | \mathbf{z}_{1:k}) \approx \sum_{i=1}^{N} w_k^{(i)} \delta(\mathbf{x}_k - \mathbf{x}_k^{(i)})
+\end{align}
+
+\subsection{Sequential Importance Sampling}
+
+\begin{algorithmbox}[Particle Filter]
+\begin{verbatim}
+
+_{k-1}^{(i)}, w_{k-1}^{(i)})\}_{i=1}^N$, measurement $\mathbf{z}_k$
+_k^{(i)}, w_k^{(i)})\}_{i=1}^N$
+For $i = 1$ to $N$:
+    Sample: $\mathbf{x}_k^{(i)} \sim p(\mathbf{x}_k | \mathbf{x}_{k-1}^{(i)})$ (from state model)\
+    Weight: $\tilde{w}_k^{(i)} = w_{k-1}^{(i)} \cdot p(\mathbf{z}_k | \mathbf{x}_k^{(i)})$ (likelihood)\
+
+Normalize: $w_k^{(i)} = \tilde{w}_k^{(i)} / \sum_{j=1}^N \tilde{w}_k^{(j)}$\
+
+\If{effective sample size $N_{\text{eff}} = 1 / \sum_i (w_k^{(i)})^2 < N_{\text{thresh}}$}{
+    Resample indices from $\{1, \ldots, N\}$ with probabilities $w_k^{(i)}$\
+    Reset: $w_k^{(i)} = 1/N$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\begin{infobox}
+Particle filters are flexible and can handle any nonlinear or non-Gaussian system, but require many particles (1000+) and can suffer from "particle degeneracy" where few particles dominate.
+\end{infobox}
+
+\section{Computational Complexity Analysis}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Filter} & \textbf{Time Complexity} & \textbf{Space} & \textbf{Nonlinear} \\
+\hline
+Kalman & $O(n^3)$ per step & $O(n^2)$ & No \\
+\hline
+EKF & $O(n^3)$ per step & $O(n^2)$ & Yes (approx) \\
+\hline
+UKF & $O(n^3)$ per step & $O(n^2)$ & Yes \\
+\hline
+Particle & $O(Nn^2)$ per step & $O(Nn)$ & Yes \\
+\hline
+\end{tabular}
+\caption{Computational Complexity Comparison ($n$ = state dimension, $N$ = particles)}
+\end{table}
+
+For pairs trading with $n=2$ (two asset prices), Kalman filter is optimal.
+
+% ============================================================================
+% CHAPTER 7: HIDDEN MARKOV MODELS VS KALMAN FILTER
+% ============================================================================
+\chapter{Hidden Markov Models and Their Relationship to Kalman Filter}
+
+\section{Introduction to Hidden Markov Models}
+
+\subsection{HMM Definition}
+
+A Hidden Markov Model consists of:
+\begin{enumerate}
+    \item \textbf{Hidden State Space}: Discrete states $\{1, 2, \ldots, N\}$
+    \item \textbf{State Transition Matrix}: $A = [a_{ij}]$ where $a_{ij} = P(s_k = j | s_{k-1} = i)$
+    \item \textbf{Emission Distribution}: $B = \{b_j(\mathbf{z})\}$ where $b_j(\mathbf{z}) = P(\mathbf{z}_k | s_k = j)$
+    \item \textbf{Initial Distribution}: $\pi = [\pi_i]$ where $\pi_i = P(s_0 = i)$
+\end{enumerate}
+
+The joint probability is:
+\begin{align}
+P(s_{1:T}, \mathbf{z}_{1:T}) = \pi_{s_1} b_{s_1}(\mathbf{z}_1) \prod_{k=2}^{T} a_{s_{k-1}s_k} b_{s_k}(\mathbf{z}_k)
+\end{align}
+
+\subsection{Three Fundamental Problems}
+
+\begin{enumerate}
+    \item \textbf{Evaluation}: Compute $P(\mathbf{z}_{1:T})$ (forward algorithm)
+    \item \textbf{Decoding}: Find most likely state sequence $s_{1:T}^*$ (Viterbi algorithm)
+    \item \textbf{Learning}: Estimate parameters from data (Baum-Welch algorithm)
+\end{enumerate}
+
+\section{The Forward Algorithm (Filtering in HMM)}
+
+The forward algorithm computes the probability of observations and state at each step:
+\begin{align}
+\alpha_k(i) = P(s_k = i, \mathbf{z}_{1:k})
+\end{align}
+
+Recursion:
+\begin{align}
+\alpha_k(j) = b_j(\mathbf{z}_k) \sum_{i=1}^{N} a_{ij} \alpha_{k-1}(i)
+\end{align}
+
+\begin{algorithmbox}[Forward Algorithm]
+\begin{verbatim}
+
+_{1:T}$
+$
+Initialize: $\alpha_1(i) = \pi_i b_i(\mathbf{z}_1)$ for $i = 1, \ldots, N$\
+For $k = 2$ to $T$:
+    For $j = 1$ to $N$:
+        $\alpha_k(j) = b_j(\mathbf{z}_k) \sum_{i=1}^{N} a_{ij} \alpha_{k-1}(i)$\
+
+$P(\mathbf{z}_{1:T}) = \sum_{i=1}^{N} \alpha_T(i)$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{The Backward Algorithm (Smoothing in HMM)}
+
+The backward algorithm computes:
+\begin{align}
+\beta_k(i) = P(\mathbf{z}_{k+1:T} | s_k = i)
+\end{align}
+
+Recursion (backward in time):
+\begin{align}
+\beta_k(i) = \sum_{j=1}^{N} a_{ij} b_j(\mathbf{z}_{k+1}) \beta_{k+1}(j)
+\end{align}
+
+\begin{algorithmbox}[Backward Algorithm]
+\begin{verbatim}
+
+Initialize: $\beta_T(i) = 1$ for all $i$\
+For $k = T-1$ down to $1$:
+    For $i = 1$ to $N$:
+        $\beta_k(i) = \sum_{j=1}^{N} a_{ij} b_j(\mathbf{z}_{k+1}) \beta_{k+1}(j)$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Smoothed Posterior}
+
+Combined forward-backward:
+\begin{align}
+P(s_k = i | \mathbf{z}_{1:T}) = \frac{\alpha_k(i) \beta_k(i)}{P(\mathbf{z}_{1:T})}
+\end{align}
+
+\section{The Viterbi Algorithm (Most Likely Path)}
+
+Find the most probable state sequence:
+\begin{align}
+s_{1:T}^* = \arg\max_{s_{1:T}} P(s_{1:T}, \mathbf{z}_{1:T})
+\end{align}
+
+Uses dynamic programming:
+\begin{align}
+\delta_k(i) &= \max_{s_{1:k-1}} P(s_{1:k-1}, s_k = i, \mathbf{z}_{1:k}) \\
+\psi_k(i) &= \arg\max_j \delta_{k-1}(j) a_{ji}
+\end{align}
+
+\begin{algorithmbox}[Viterbi Algorithm]
+\begin{verbatim}
+
+Initialize: $\delta_1(i) = \pi_i b_i(\mathbf{z}_1)$, $\psi_1(i) = 0$\
+For $k = 2$ to $T$:
+    For $j = 1$ to $N$:
+        $\delta_k(j) = b_j(\mathbf{z}_k) \max_i [\delta_{k-1}(i) a_{ij}]$\
+        $\psi_k(j) = \arg\max_i [\delta_{k-1}(i) a_{ij}]$\
+
+Backtrace: $s_T^* = \arg\max_i \delta_T(i)$\
+For $k = T-1$ down to $1$:
+    $s_k^* = \psi_{k+1}(s_{k+1}^*)$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{The Baum-Welch Algorithm (Parameter Learning)}
+
+Estimate HMM parameters from data using the EM algorithm.
+
+\subsection{E-Step: Compute Expectations}
+
+Given current parameters, compute:
+\begin{align}
+\gamma_k(i) &= P(s_k = i | \mathbf{z}_{1:T}) = \frac{\alpha_k(i) \beta_k(i)}{P(\mathbf{z}_{1:T})} \\
+\xi_k(i,j) &= P(s_k = i, s_{k+1} = j | \mathbf{z}_{1:T}) = \frac{\alpha_k(i) a_{ij} b_j(\mathbf{z}_{k+1}) \beta_{k+1}(j)}{P(\mathbf{z}_{1:T})}
+\end{align}
+
+\subsection{M-Step: Update Parameters}
+
+\begin{align}
+\pi_i^{\text{new}} &= \gamma_1(i) \\
+a_{ij}^{\text{new}} &= \frac{\sum_{k=1}^{T-1} \xi_k(i,j)}{\sum_{k=1}^{T-1} \gamma_k(i)} \\
+b_j^{\text{new}}(\mathbf{z}) &= \frac{\sum_{k: \mathbf{z}_k = \mathbf{z}} \gamma_k(j)}{\sum_{k=1}^{T} \gamma_k(j)}
+\end{align}
+
+Iterate E and M steps until convergence.
+
+\section{HMM vs Kalman Filter: The Discrete-Continuous Relationship}
+
+\subsection{Fundamental Differences}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Property} & \textbf{HMM} & \textbf{Kalman Filter} \\
+\hline
+State Space & Discrete (finite) & Continuous \\
+\hline
+State Transition & Markov matrix & Linear dynamics \\
+\hline
+Observation & Discrete or continuous & Continuous \\
+\hline
+Posterior & Discrete distribution & Gaussian distribution \\
+\hline
+Optimal Inference & Exact (forward alg) & Exact (Kalman alg) \\
+\hline
+Computation & $O(N \cdot T)$ & $O(n^3 \cdot T)$ \\
+\hline
+\end{tabular}
+\caption{HMM vs Kalman Filter Comparison}
+\end{table}
+
+\subsection{Mathematical Relationship}
+
+\textbf{Limit Case:} Consider a discretized version of the continuous-time Kalman filter with $N$ discrete states corresponding to quantization of the state space. As $N \to \infty$ (finer discretization), the HMM converges to the Kalman filter.
+
+Specifically, if:
+\begin{align}
+\text{State space} &= \{-M\Delta x, (-M+1)\Delta x, \ldots, M\Delta x\} \\
+N &= 2M+1 \quad \text{(number of states)}
+\end{align}
+
+and we define:
+\begin{align}
+a_{ij} &= P(x_{k+1} = x_j | x_k = x_i) \propto \exp\left(-\frac{(x_j - F x_i)^2}{2Q}\right) \\
+b_j(\mathbf{z}) &= P(\mathbf{z}_k | x_k = x_j) \propto \exp\left(-\frac{(\mathbf{z}_k - H x_j)^2}{2R}\right)
+\end{align}
+
+Then as $\Delta x \to 0$ (equivalently, $N \to \infty$), the HMM forward algorithm convergesto the Kalman filter update equations.
+
+\subsection{Practical Implications}
+
+\begin{infobox}
+\textbf{When to Use HMM vs Kalman:}
+\begin{itemize}
+    \item Use HMM for truly discrete state (market regimes: Bull/Bear/Sideways)
+    \item Use Kalman filter for continuous states (price levels, volatility)
+    \item Can combine: HMM for regime, Kalman for within-regime dynamics
+\end{itemize}
+\end{infobox}
+
+\section{Regime Detection with HMM}
+
+A natural application: model trading regimes (uptrend, downtrend, sideways) as hidden states.
+
+\subsection{Two-State HMM for Regime Switching}
+
+States: $s_k \in \{1, 2\}$ (e.g., mean-reverting, trending)
+
+Transition matrix:
+\begin{align}
+A = \begin{bmatrix} 0.95 & 0.05 \\ 0.10 & 0.90 \end{bmatrix}
+\end{align}
+
+Interpretation:
+\begin{itemize}
+    \item State 1 (mean-reverting): probability of staying = 0.95
+    \item State 2 (trending): probability of staying = 0.90
+\end{itemize}
+
+Emission model: return distribution in each regime
+\begin{align}
+r_k | s_k = 1 &\sim \mathcal{N}(0, \sigma_1^2) \quad \text{(low drift, high reversion)} \\
+r_k | s_k = 2 &\sim \mathcal{N}(\mu, \sigma_2^2) \quad \text{(positive drift, trending)}
+\end{align}
+
+Train using Baum-Welch on historical returns, then use forward algorithm for real-time filtering:
+\begin{align}
+P(s_k = j | r_{1:k}) = \frac{\alpha_k(j)}{\sum_i \alpha_k(i)}
+\end{align}
+
+\begin{infobox}
+Use filtered regime probabilities as a feature in your ML model and for position sizing (reduce exposure when in trending regime, increase when in mean-reverting regime).
+\end{infobox}
+
+% ============================================================================
+% CHAPTER 8: COINTEGRATION THEORY
+% ============================================================================
+\chapter{Cointegration Theory and Unit Root Testing}
+
+\section{Stationarity and Nonstationarity}
+
+\subsection{Definition of Integrated Processes}
+
+\begin{definition}[Order of Integration]
+A time series $\{X_t\}$ is integrated of order $d$ (denoted $I(d)$) if:
+\begin{itemize}
+    \item $X_t$ is non-stationary
+    \item $\Delta^d X_t$ is stationary
+    \item $\Delta^{d-1} X_t$ is non-stationary
+\end{itemize}
+where $\Delta = (1 - L)$ is the difference operator and $L$ is the lag operator.
+\end{definition}
+
+Examples:
+\begin{itemize}
+    \item Random walk: $X_t = X_{t-1} + \varepsilon_t$ is $I(1)$
+    \item Random walk with drift: $X_t = c + X_{t-1} + \varepsilon_t$ is $I(1)$
+    \item White noise: $X_t = \varepsilon_t$ is $I(0)$ (stationary)
+    \item Trend-stationary: $X_t = \alpha + \beta t + \varepsilon_t$ is $I(0)$
+\end{itemize}
+
+\subsection{Properties of I(1) Series}
+
+\begin{itemize}
+    \item Variance grows without bound: $\text{Var}(X_t) \to \infty$ as $t \to \infty$
+    \item Mean reverts but very slowly ("unit root process")
+    \item Autocorrelations decay very slowly
+    \item Shocks are permanent (integrated)
+\end{itemize}
+
+\begin{infobox}
+\textbf{Crucial for Pairs Trading:} Individual stock prices are typically $I(1)$. This means:
+\begin{itemize}
+    \item Cannot use standard regression (spurious regression)
+    \item Must test for cointegration before trading pairs
+    \item Linear combinations of $I(1)$ series can be $I(0)$ (the pairs trade!)
+\end{itemize}
+\end{infobox}
+
+\section{Unit Root Tests}
+
+\subsection{Augmented Dickey-Fuller (ADF) Test}
+
+Tests the null hypothesis that a series has a unit root.
+
+Null: $H_0$: $X_t$ is $I(1)$ (has unit root)
+Alternative: $H_1$: $X_t$ is $I(0)$ (stationary)
+
+\subsubsection{Test Regression}
+
+\begin{align}
+\Delta X_t = \alpha + \beta t + \gamma X_{t-1} + \sum_{j=1}^{p} \delta_j \Delta X_{t-j} + \varepsilon_t
+\end{align}
+
+\subsubsection{Test Statistic}
+
+\begin{align}
+t_{\gamma} = \frac{\hat{\gamma}}{\text{SE}(\hat{\gamma})}
+\end{align}
+
+Under $H_0$, $t_\gamma$ follows the Dickey-Fuller distribution (not standard normal!).
+
+Critical values (approximate):
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Significance Level} & \textbf{1\%} & \textbf{5\%} & \textbf{10\%} \\
+\hline
+Critical Value & -3.43 & -2.86 & -2.57 \\
+\hline
+\end{tabular}
+\caption{Dickey-Fuller Critical Values (no trend)}
+\end{table}
+
+Decision:
+\begin{itemize}
+    \item If $t_\gamma < \text{critical value}$: Reject $H_0$ (series is stationary)
+    \item If $t_\gamma > \text{critical value}$: Fail to reject $H_0$ (series has unit root)
+\end{itemize}
+
+\subsubsection{Number of Lags}
+
+The number of lags $p$ is crucial:
+\begin{itemize}
+    \item Too few: residuals are autocorrelated (biased test)
+    \item Too many: lose power (harder to reject $H_0$)
+\end{itemize}
+
+Data-driven selection:
+\begin{align}
+p = \arg\min_p \text{AIC}(p) \quad \text{or} \quad p = \arg\min_p \text{BIC}(p)
+\end{align}
+
+Alternative: use sequential testing (test $p=pmax$ first, reduce if lag is insignificant).
+
+\begin{algorithmbox}[ADF Test Implementation]
+\begin{verbatim}
+
+_{t=1}^T$, maximum lags $pmax$
+ + \sum_{j=1}^p \delta_j \Delta X_{t-j} + \varepsilon_t$\
+    Compute AIC$(p) = T \ln(\text{RSS}(p)/T) + 2(p+2)$\
+
+Select $p^* = \arg\min_p \text{AIC}(p)$\
+Compute $t_\gamma$ using selected $p^*$\
+Lookup critical value from Dickey-Fuller tables (or use response surface)\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{KPSS Test}
+
+Tests the null hypothesis that a series is stationary.
+
+Null: $H_0$: $X_t$ is $I(0)$ (stationary)
+Alternative: $H_1$: $X_t$ is $I(1)$ (has unit root)
+
+This is complementary to ADF (opposite null hypotheses).
+
+Test regression:
+\begin{align}
+X_t = \mu + \beta t + \eta_t + \varepsilon_t
+\end{align}
+
+where $\eta_t$ is a random walk: $\eta_t = \eta_{t-1} + u_t$.
+
+Test statistic:
+\begin{align}
+KPSS = \frac{\sum_{t=1}^T \hat{S}_t^2}{s^2(l) \cdot T^2}
+\end{align}
+
+where $\hat{S}_t = \sum_{j=1}^t \hat{\varepsilon}_j$ is the cumulative sum of residuals.
+
+\begin{infobox}
+\textbf{ADF vs KPSS:}
+\begin{itemize}
+    \item Both tests agree most of the time
+    \item If they disagree: likely trend-stationary series (stationary around trend)
+    \item Use both tests for robust conclusion
+\end{itemize}
+\end{infobox}
+
+\subsection{Phillips-Perron Test}
+
+Non-parametric alternative to ADF, doesn't require lag selection:
+\begin{align}
+\Delta X_t = \alpha + \gamma X_{t-1} + \varepsilon_t
+\end{align}
+
+Corrects standard errors for serial correlation non-parametrically.
+
+\section{The Problem of Spurious Regression}
+
+\subsection{Granger and Newbold's Insight}
+
+If $X_t$ and $Y_t$ are two independent $I(1)$ processes, ordinary regression:
+\begin{align}
+Y_t = \beta_0 + \beta_1 X_t + \varepsilon_t
+\end{align}
+
+will typically show spurious significance even though $X$ and $Y$ are unrelated!
+
+Example: Regress cumulative sum of two independent random walks:
+\begin{itemize}
+    \item Expected probability of rejection at 5\%: 5\%
+    \item Actual probability: ~75\%!
+\end{itemize}
+
+The $t$-statistics and $R^2$ become unreliable.
+
+\subsection{Why This Happens}
+
+Both series are ``wandering'' non-stationary processes. By chance, they may follow similar paths over any finite period, creating spurious correlation.
+
+Formally, the regression coefficient converges to a non-standard distribution as $T \to \infty$ (not convergent to the true parameter).
+
+\begin{warningbox}
+This is why cointegration testing is essential before pairs trading! You must establish that the relationship is not spurious.
+\end{warningbox}
+
+\section{Cointegration Definition}
+
+\begin{definition}[Cointegration]
+The variables $X_{1t}, \ldots, X_{nt}$ are cointegrated of order $(d, b)$ (denoted $CI(d,b)$) if:
+\begin{enumerate}
+    \item All variables are $I(d)$
+    \item There exists at least one linear combination $\beta_1 X_{1t} + \ldots + \beta_n X_{nt}$ that is $I(d-b)$ with $b > 0$
+\end{enumerate}
+\end{definition}
+
+\subsection{Interpretation}
+
+For the common case $d=1, b=1$ (both variables are $I(1)$):
+\begin{align}
+Z_t = Y_t - \beta X_t \sim I(0) \quad \text{(stationary spread)}
+\end{align}
+
+Even though $X_t$ and $Y_t$ individually wander, their spread $Z_t$ is stationary. They ``move together'' in the long run.
+
+The vector $\beta = (1, -\beta)$ is called the cointegrating vector.
+
+\subsection{Economic Interpretation}
+
+Cointegration represents an equilibrium relationship:
+\begin{itemize}
+    \item $Z_t = Y_t - \beta X_t$ is the deviation from equilibrium
+    \item If $Z_t > 0$: $Y_t$ is above equilibrium, should fall (short signal)
+    \item If $Z_t < 0$: $Y_t$ is below equilibrium, should rise (long signal)
+\end{itemize}
+
+This is the pairs trading thesis!
+
+\section{The Engle-Granger Two-Step Procedure}
+
+\subsection{Complete Derivation}
+
+\subsubsection{Step 1: Test for Unit Root in Each Variable}
+
+Test that $X_t \sim I(1)$ and $Y_t \sim I(1)$ using ADF tests.
+
+If either is stationary, traditional regression is appropriate and you shouldn't use pairs trading for that pair.
+
+\subsubsection{Step 2: OLS Cointegrating Regression}
+
+Estimate the cointegrating vector by OLS:
+\begin{align}
+Y_t = \alpha + \beta X_t + \varepsilon_t
+\end{align}
+
+Obtain residuals:
+\begin{align}
+\hat{\varepsilon}_t = Y_t - \hat{\alpha} - \hat{\beta} X_t
+\end{align}
+
+\subsubsection{Step 3: Test Residuals for Unit Root}
+
+Apply ADF test to the residuals $\{\hat{\varepsilon}_t\}$.
+
+Null: $H_0$: $\hat{\varepsilon}_t$ is $I(1)$ (no cointegration)
+Alternative: $H_1$: $\hat{\varepsilon}_t$ is $I(0)$ (cointegrated)
+
+Critical values are different from standard ADF because residuals are estimated!
+
+Engle-Granger critical values (approximately, two variables):
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Significance Level} & \textbf{1\%} & \textbf{5\%} & \textbf{10\%} \\
+\hline
+Critical Value & -3.90 & -3.37 & -3.07 \\
+\hline
+\end{tabular}
+\caption{Engle-Granger Critical Values}
+\end{table}
+
+\subsection{Implementation Algorithm}
+
+\begin{algorithmbox}[Engle-Granger Cointegration Test]
+\begin{verbatim}
+
+_{t=1}^T$
+ \Else {
+    Return ``Not cointegrated (X is stationary)''\
+
+Step 2: Test $Y_t$ for unit root\
+If ADF p-value $> 0.05$:
+    Y is I(1)\
+} \Else {
+    Return ``Not cointegrated (Y is stationary)''\
+
+Step 3: Estimate cointegrating regression\
+$Y_t = \hat{\alpha} + \hat{\beta} X_t + \hat{\varepsilon}_t$ (by OLS)\
+Compute residuals\
+
+Step 4: Test residuals for unit root\
+$t_{\hat{\varepsilon}} = \text{ADF test statistic for residuals}$\
+\If{$t_{\hat{\varepsilon}} < -3.37$}{
+    Return ``COINTEGRATED'', $\beta = \hat{\beta}$\
+} \Else {
+    Return ``NOT cointegrated''\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Limitations}
+
+\begin{warningbox}
+Engle-Granger has limitations:
+\begin{enumerate}
+    \item Uses critical values from ADF (conservative for cointegration testing)
+    \item Only identifies one cointegrating relationship (for 2 variables, this is OK)
+    \item Sensitive to which variable is treated as dependent
+    \item Loses efficiency with 3+ variables
+\end{enumerate}
+\end{warningbox}
+
+\section{The Johansen Cointegration Test}
+
+For systems with $n > 2$ variables, use Johansen's method. It's a multivariate generalization that can identify multiple cointegrating relationships.
+
+\subsection{Vector Autoregression (VAR) Formulation}
+
+Model the system as:
+\begin{align}
+\mathbf{X}_t = \mathbf{A}_1 \mathbf{X}_{t-1} + \ldots + \mathbf{A}_p \mathbf{X}_{t-p} + \mathbf{u}_t
+\end{align}
+
+Rewrite as Vector Error Correction Model (VECM):
+\begin{align}
+\Delta \mathbf{X}_t = \boldsymbol{\Pi} \mathbf{X}_{t-1} + \sum_{j=1}^{p-1} \Gamma_j \Delta \mathbf{X}_{t-j} + \mathbf{u}_t
+\end{align}
+
+where $\boldsymbol{\Pi} = \sum_{i=1}^{p} \mathbf{A}_i - \mathbf{I}$ and $\Gamma_j = -\sum_{i=j+1}^{p} \mathbf{A}_i$.
+
+The rank of $\boldsymbol{\Pi}$ determines the number of cointegrating relationships:
+\begin{align}
+r = \text{rank}(\boldsymbol{\Pi})
+\end{align}
+
+\begin{itemize}
+    \item If $r = 0$: no cointegration (all variables are I(1) and independent)
+    \item If $0 < r < n$: $r$ cointegrating relationships
+    \item If $r = n$: all variables are I(0) (stationary)
+\end{itemize}
+
+\subsection{Johansen Decomposition}
+
+If $0 < r < n$, we can write:
+\begin{align}
+\boldsymbol{\Pi} = \boldsymbol{\alpha} \boldsymbol{\beta}^T
+\end{align}
+
+where:
+\begin{itemize}
+    \item $\boldsymbol{\beta}$ $(n \times r)$: contains the $r$ cointegrating vectors
+    \item $\boldsymbol{\alpha}$ $(n \times r)$: adjustment coefficients (speed of error correction)
+\end{itemize}
+
+The cointegrating relationships are:
+\begin{align}
+Z_t = \boldsymbol{\beta}^T \mathbf{X}_t \quad \text{(r-dimensional, stationary)}
+\end{align}
+
+\subsection{Johansen Test Statistics}
+
+Two test statistics:
+
+\subsubsection{Trace Test}
+
+Tests $H_0$: rank $(\boldsymbol{\Pi}) \leq r$ vs $H_1$: rank $(\boldsymbol{\Pi}) = n$
+\begin{align}
+LR_{\text{trace}}(r) = -T \sum_{i=r+1}^{n} \ln(1 - \hat{\lambda}_i)
+\end{align}
+
+where $\hat{\lambda}_i$ are the eigenvalues of $\boldsymbol{\Pi}$ (ordered from largest to smallest).
+
+\subsubsection{Maximum Eigenvalue Test}
+
+Tests $H_0$: rank $(\boldsymbol{\Pi}) = r$ vs $H_1$: rank $(\boldsymbol{\Pi}) = r+1$
+\begin{align}
+LR_{\text{max}}(r) = -T \ln(1 - \hat{\lambda}_{r+1})
+\end{align}
+
+\subsection{Implementation Algorithm}
+
+\begin{algorithmbox}[Johansen Test Procedure]
+\begin{verbatim}
+
+_t$ (n variables), lag order $p$
+$
+Step 1: Estimate VAR model\
+$\mathbf{X}_t = \mathbf{A}_1 \mathbf{X}_{t-1} + \ldots + \mathbf{A}_p \mathbf{X}_{t-p} + \mathbf{u}_t$\
+
+Step 2: Convert to VECM\
+$\Delta \mathbf{X}_t = \boldsymbol{\Pi} \mathbf{X}_{t-1} + \sum_{j=1}^{p-1} \Gamma_j \Delta \mathbf{X}_{t-j} + \mathbf{u}_t$\
+Estimate $\boldsymbol{\Pi}$ using regression\
+
+Step 3: Compute eigendecomposition\
+$\boldsymbol{\Pi} = V \Lambda V^{-1}$\
+where $\Lambda = \text{diag}(\hat{\lambda}_1, \ldots, \hat{\lambda}_n)$ with $\hat{\lambda}_1 > \ldots > \hat{\lambda}_n$\
+
+Step 4: Perform tests\
+For $r = 0$ to $n-1$:
+    $LR_{\text{trace}}(r) = -T \sum_{i=r+1}^{n} \ln(1 - \hat{\lambda}_i)$\
+    Compare to critical value\
+    \If{$LR_{\text{trace}}(r) >$ critical value}{
+        Reject $H_0: \text{rank} \leq r$\
+    } \Else {
+        $r^* = r$\ \textbf{break}\
+
+Step 5: Extract cointegrating vectors\
+$\boldsymbol{\beta} = $ (first $r^*$ columns of $V$)\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Critical Values}
+
+Johansen critical values depend on $n$ (number of variables) and assumptions about deterministic trends. For 2-3 variables without trend, approximate 5\% critical values:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Test} & \textbf{n=2} & \textbf{n=3} \\
+\hline
+Trace $r=0$ & 15.41 & 29.68 \\
+Trace $r=1$ & 3.76 & 15.41 \\
+\hline
+Max Eigenvalue $r=0$ & 14.07 & 20.97 \\
+Max Eigenvalue $r=1$ & 3.76 & 14.07 \\
+\hline
+\end{tabular}
+\caption{Approximate Johansen 5\% Critical Values}
+\end{table}
+
+\begin{infobox}
+For 2 variables, Johansen and Engle-Granger give similar results (Engle-Granger is faster), but Johansen is more robust for 3+ variables.
+\end{infobox}
+
+\section{Vector Error Correction Model (VECM)}
+
+Once cointegration is established, use VECM for dynamic modeling:
+\begin{align}
+\Delta \mathbf{X}_t = \boldsymbol{\alpha} (\boldsymbol{\beta}^T \mathbf{X}_{t-1}) + \sum_{j=1}^{p-1} \Gamma_j \Delta \mathbf{X}_{t-j} + \mathbf{u}_t
+\end{align}
+
+\subsection{Interpretation}
+
+\begin{itemize}
+    \item $\boldsymbol{\beta}^T \mathbf{X}_{t-1}$: deviation from equilibrium
+    \item $\boldsymbol{\alpha}$: how fast variables correct to equilibrium
+    \item Large $\alpha_i$: variable $i$ responds strongly to disequilibrium
+    \item Small $\alpha_i$: variable $i$ adjusts slowly
+\end{itemize}
+
+\subsection{Example: Pairs Trading with VECM}
+
+For a cointegrated pair $(X_t, Y_t)$ with cointegrating vector $\beta = (1, -\beta_1)$:
+\begin{align}
+\Delta X_t &= \alpha_1 (Y_{t-1} - \beta_1 X_{t-1}) + \gamma_1 \Delta X_{t-1} + u_1 \\
+\Delta Y_t &= \alpha_2 (Y_{t-1} - \beta_1 X_{t-1}) + \gamma_2 \Delta X_{t-1} + u_2
+\end{align}
+
+If the spread $Z_t = Y_t - \beta_1 X_t$ is positive:
+\begin{itemize}
+    \item If $\alpha_1 < 0$: $X_t$ should increase
+    \item If $\alpha_2 > 0$: $Y_t$ should decrease
+\end{itemize}
+
+This is the mean reversion we exploit!
+
+% ============================================================================
+% CHAPTER 9: ORTHOGONAL REGRESSION AND TOTAL LEAST SQUARES
+% ============================================================================
+\chapter{Orthogonal Regression and Total Least Squares}
+
+\section{Limitations of Ordinary Least Squares}
+
+OLS solves:
+\begin{align}
+\min_\beta \sum_{t=1}^T (Y_t - \beta X_t)^2
+\end{align}
+
+This assumes:
+\begin{itemize}
+    \item $X_t$ is measured without error (fixed)
+    \item All error is in $Y_t$ (dependent variable)
+    \item Error variance is constant
+\end{itemize}
+
+In pairs trading with $I(1)$ variables, these assumptions are violated:
+\begin{itemize}
+    \item Both $X_t$ and $Y_t$ are noisy (random walks)
+    \item Both have measurement/estimation error
+    \item Should not treat one as ``fixed''
+\end{itemize}
+
+\subsection{OLS Bias for I(1) Variables}
+
+For cointegrated I(1) variables, OLS estimator is consistent (convergent to truth) but:
+\begin{itemize}
+    \item Biased in finite samples
+    \item Bias is toward zero: $E[\hat{\beta}_{OLS}] < \beta^*$ (downward bias)
+    \item Bias doesn't vanish quickly (bias of order $1/T$, very slow)
+\end{itemize}
+
+This leads to inaccurate hedge ratios!
+
+\section{Total Least Squares (TLS) / Orthogonal Regression}
+
+\subsection{Formulation}
+
+Minimize the perpendicular distance from points to the regression line:
+\begin{align}
+\min_\beta \sum_{t=1}^T \frac{(Y_t - \beta X_t)^2}{1 + \beta^2}
+\end{align}
+
+Alternatively, minimize the Frobenius norm of residuals in both $X$ and $Y$:
+\begin{align}
+\min_\beta \sum_{t=1}^T [(Y_t - \beta X_t)^2 + \lambda(X_t - X_t^*)^2]
+\end{align}
+
+where $X_t^*$ are the adjusted $X$ values.
+
+\subsection{SVD Solution}
+
+Let $\mathbf{M} = \begin{bmatrix} Y_1 & X_1 \\ \vdots & \vdots \\ Y_T & X_T \end{bmatrix}$ (data matrix with $T$ rows, 2 columns)
+
+Compute SVD: $\mathbf{M} = U \Sigma V^T$
+
+The TLS solution is given by the last row of $V^T$ (right singular vector corresponding to smallest singular value):
+\begin{align}
+V = \begin{bmatrix} v_{11} & v_{12} \\ v_{21} & v_{22} \end{bmatrix}
+\end{align}
+
+The cointegrating vector is:
+\begin{align}
+\beta_{\text{TLS}} = -\frac{v_{12}}{v_{22}} = -\frac{v_{21}}{v_{11}}
+\end{align}
+
+\begin{algorithmbox}[Total Least Squares Implementation]
+\begin{verbatim}
+
+_{t=1}^T$
+}$
+Form data matrix: $\mathbf{M} = \begin{bmatrix} Y_1 & X_1 \\ \vdots & \vdots \\ Y_T & X_T \end{bmatrix}$\
+
+Compute SVD: $\mathbf{M} = U \Sigma V^T$\
+
+Extract right singular vectors: $V = [v_1, v_2]$, where $v_2$ corresponds to smallest singular value\
+
+Compute TLS slope: $\beta_{\text{TLS}} = -v_{2,1} / v_{2,2}$\
+
+Compute intercept: $\alpha_{\text{TLS}} = \bar{Y} - \beta_{\text{TLS}} \bar{X}$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Deming Regression}
+
+A generalization allowing different measurement error variances:
+\begin{align}
+\min_\beta \sum_{t=1}^T \left[ (Y_t - \beta X_t)^2 + \delta (X_t - X_t^*)^2 \right]
+\end{align}
+
+where $\delta = \text{Var}(\varepsilon_X) / \text{Var}(\varepsilon_Y)$ is the ratio of error variances.
+
+Special cases:
+\begin{itemize}
+    \item $\delta = 0$: OLS (assume $X$ is error-free)
+    \item $\delta = 1$: TLS (assume equal error variances)
+    \item $\delta = $ estimated ratio: Deming regression
+\end{itemize}
+
+\section{Comparison: OLS vs TLS vs Kalman}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Property} & \textbf{OLS} & \textbf{TLS} & \textbf{Kalman} \\
+\hline
+Error in $X$ & Ignored & Modeled & Modeled \\
+\hline
+Time-varying $\beta$ & No & No & Yes \\
+\hline
+Uncertainty quantified & Partial & Partial & Full \\
+\hline
+Optimal & For OLS assumption & For equal errors & Overall optimal \\
+\hline
+Computational & $O(T)$ & $O(T^2)$ & $O(T)$ \\
+\hline
+Real-time update & Easy & Difficult & Natural \\
+\hline
+\end{tabular}
+\caption{Comparison of Regression Methods}
+\end{table}
+
+\begin{infobox}
+For pairs trading:
+\begin{itemize}
+    \item Use TLS for initial hedge ratio estimation (one-time, offline)
+    \item Use Kalman filter for continuous online updating (accounts for changing market conditions)
+\end{itemize}
+\end{infobox}
+
+% ============================================================================
+% CHAPTER 10: STATISTICAL ARBITRAGE THEORY
+% ============================================================================
+\chapter{Statistical Arbitrage Framework}
+
+\section{Mean Reversion Theory}
+
+\subsection{Ornstein-Uhlenbeck Process}
+
+The continuous-time model for mean-reverting processes:
+\begin{align}
+dX_t = \kappa(\mu - X_t) dt + \sigma dW_t
+\end{align}
+
+where:
+\begin{itemize}
+    \item $\kappa > 0$: mean reversion speed (higher = faster reversion)
+    \item $\mu$: long-term mean
+    \item $\sigma$: volatility
+    \item $W_t$: Brownian motion (random shocks)
+\end{itemize}
+
+\subsubsection{Solution}
+
+Solve using integrating factor $e^{\kappa t}$:
+\begin{align}
+X_t = \mu + e^{-\kappa t}(X_0 - \mu) + \sigma e^{-\kappa t} \int_0^t e^{\kappa s} dW_s
+\end{align}
+
+Properties:
+\begin{align}
+E[X_t | X_0] &= \mu + e^{-\kappa t}(X_0 - \mu) \\
+\text{Var}(X_t) &= \frac{\sigma^2}{2\kappa}(1 - e^{-2\kappa t}) \\
+\text{Var}(X_\infty) &= \frac{\sigma^2}{2\kappa}
+\end{align}
+
+\subsubsection{Discrete-Time Analogue}
+
+The discrete version (AR(1) process) is:
+\begin{align}
+X_t = c + \phi X_{t-1} + \varepsilon_t
+\end{align}
+
+where $\phi \in (0, 1)$ ensures stationarity. The relationship to OU parameters is:
+\begin{align}
+\phi &= e^{-\kappa \Delta t} \\
+\mu &= \frac{c}{1 - \phi}
+\end{align}
+
+\subsection{Half-Life of Mean Reversion}
+
+The time for the process to revert halfway to the mean:
+\begin{align}
+\text{Half-life} = \frac{\ln(2)}{\kappa} = \frac{\Delta t \ln(2)}{-\ln(\phi)}
+\end{align}
+
+For discrete AR(1): if $\phi = 0.95$, half-life is $\frac{0.69}{0.05} = 13.8$ periods.
+
+\begin{infobox}
+\textbf{Trading Implication:} Half-life tells you expected duration of trades. Short half-life = quick profits but tight stops. Long half-life = can take larger moves with wider stops.
+\end{infobox}
+
+\subsection{Estimation from Data}
+
+Estimate $\phi$ from AR(1) regression:
+\begin{align}
+X_t = c + \phi X_{t-1} + \varepsilon_t
+\end{align}
+
+Then:
+\begin{align}
+\text{Half-life} = \frac{\ln(2)}{-\ln(\hat{\phi})}
+\end{align}
+
+\section{Hurst Exponent and Mean Reversion}
+
+The Hurst exponent $H$ characterizes the correlation structure of time series:
+\begin{align}
+\mathbb{E}[|X_t - X_0|] \propto t^H
+\end{align}
+
+\subsection{Interpretation}
+
+\begin{itemize}
+    \item $H = 0.5$: Random walk (no mean reversion, no trending)
+    \item $H < 0.5$: Mean-reverting (anti-persistent)
+    \item $H > 0.5$: Trending (persistent)
+\end{itemize}
+
+\subsection{Estimation (Rescaled Range Analysis)}
+
+Divide time series into $k$ chunks of length $m$. For each chunk:
+\begin{align}
+R_m = \max_{1 \leq t \leq m} \sum_{i=1}^t (X_i - \bar{X}) - \min_{1 \leq t \leq m} \sum_{i=1}^t (X_i - \bar{X})
+\end{align}
+
+Average across chunks and normalize by standard deviation:
+\begin{align}
+(R/S)_m = \frac{1}{m^{0.5}} \text{(average rescaled range)}
+\end{align}
+
+Plot $(R/S)_m$ vs $m$ on log-log scale. The slope is $H$.
+
+\section{Variance Ratio Test}
+
+\subsection{Formulation}
+
+For a price series $P_t$, compute the variance of $k$-period returns:
+\begin{align}
+\text{VR}(k) = \frac{\text{Var}(P_t - P_{t-k})}{\text{Var}(P_t - P_{t-1})} \cdot \frac{1}{k}
+\end{align}
+
+If true random walk: $\text{VR}(k) = 1$ for all $k$.
+
+\subsection{Interpretation}
+
+\begin{itemize}
+    \item $\text{VR} > 1$: Trending (positive autocorrelation)
+    \item $\text{VR} = 1$: Random walk
+    \item $\text{VR} < 1$: Mean reverting (negative autocorrelation)
+\end{itemize}
+
+\subsection{Test Statistic}
+
+Under random walk hypothesis:
+\begin{align}
+\sqrt{T} \frac{\text{VR}(k) - 1}{\sqrt{\phi(k)}} \xrightarrow{d} \mathcal{N}(0, 1)
+\end{align}
+
+where $\phi(k)$ is the asymptotic variance (depends on autocorrelations).
+
+\begin{algorithmbox}[Variance Ratio Test]
+\begin{verbatim}
+
+$, test horizon $k$, significance level $\alpha$
+)$\
+Compute $k$-period returns: $R_t^{(k)} = \sum_{j=0}^{k-1} r_{t-j}$\
+
+$\text{Var}_1 = \text{Var}(r_t)$\
+$\text{Var}_k = (1/k) \text{Var}(R_t^{(k)})$\
+$\text{VR}(k) = \text{Var}_k / \text{Var}_1$\
+
+Estimate asymptotic variance $\hat{\phi}(k)$\
+$Z = \sqrt{T} (\text{VR}(k) - 1) / \sqrt{\hat{\phi}(k)}$\
+
+\If{$|Z| > z_{1-\alpha/2}$}{
+    Return ``Significant deviation from random walk''\
+} \Else {
+    Return ``Consistent with random walk''\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Mean Reversion Strategy Design}
+
+\subsection{Signal Generation}
+
+For a stationary spread $Z_t = Y_t - \beta X_t$:
+\begin{enumerate}
+    \item Compute z-score: $\text{ZScore}_t = (Z_t - \mu_Z) / \sigma_Z$ using rolling window
+    \item Entry signal: $|\text{ZScore}_t| > \theta$ (e.g., $\theta = 2$)
+    \item Long spread (buy $Y$, short $X$) if $\text{ZScore}_t < -\theta$
+    \item Short spread (short $Y$, buy $X$) if $\text{ZScore}_t > \theta$
+    \item Exit signal: $|\text{ZScore}_t| < \phi$ (e.g., $\phi = 0.5$) or time stop
+\end{enumerate}
+
+\subsection{Position Sizing}
+
+Dynamic position sizing based on volatility:
+\begin{align}
+\text{Position Size} = \frac{\text{Risk Budget}}{\text{Volatility}} \propto \frac{1}{\sigma_Z}
+\end{align}
+
+This gives constant percentage volatility (VaR) per trade.
+
+\subsection{Profit and Loss}
+
+When entering long spread at time $t_1$ with $z = z_1$, exiting at $t_2$ with $z = z_2$:
+\begin{align}
+\text{P\&L} \propto (z_1 - z_2) \quad \text{(proportional to reversion magnitude)}
+\end{align}
+
+Expected P\&L depends on:
+\begin{itemize}
+    \item Initial deviation from mean
+    \item Speed of mean reversion (half-life)
+    \item Time held
+    \item Transaction costs
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 11: PAIRS TRADING STRATEGY
+% ============================================================================
+\chapter{Pairs Trading Strategy Design and Execution}
+
+\section{Pair Selection Methodology}
+
+\subsection{Distance Approach (Simplistic)}
+
+Find pairs with minimum historical distance:
+\begin{align}
+d(i,j) = \sqrt{\sum_{t=1}^T \left(\frac{P_i(t)}{P_i(0)} - \frac{P_j(t)}{P_j(0)}\right)^2}
+\end{align}
+
+Limitations:
+\begin{itemize}
+    \item Doesn't guarantee mean reversion
+    \item Doesn't account for causality
+    \item Can find spurious relationships
+\end{itemize}
+
+\subsection{Cointegration Approach (Rigorous)}
+
+\begin{algorithmbox}[Cointegration-Based Pair Selection]
+\begin{verbatim}
+
+$ using OLS and TLS\
+
+        Compute spread: $Z_{t} = Y_t - \hat{\beta} X_t$\
+
+        Estimate AR(1) on spread to get half-life\
+
+        If 0.2 < half-life < 60:
+            Store pair: $(X, Y, \beta, \text{half-life}, p\text{-value})$\
+
+Sort pairs by cointegration p-value (lower is better)\
+Return top $N$ pairs\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Machine Learning Approach}
+
+Train a classifier to predict future spread mean reversion:
+\begin{enumerate}
+    \item Extract 200+ features from each pair
+    \item Label: mean reversion in next $k$ days (binary classification)
+    \item Train XGBoost/LightGBM
+    \item Score all pairs using trained model
+    \item Select top-scoring pairs
+\end{enumerate}
+
+\section{Dynamic Hedge Ratios via Kalman Filter}
+
+\subsection{State-Space Formulation}
+
+Model the spread with time-varying beta:
+\begin{align}
+\text{State equation:} \quad \beta_t &= \beta_{t-1} + w_t, \quad w_t \sim \mathcal{N}(0, Q) \\
+\text{Measurement:} \quad Y_t &= \beta_t X_t + v_t, \quad v_t \sim \mathcal{N}(0, R)
+\end{align}
+
+In state-space form:
+\begin{align}
+\beta_t &= 1 \cdot \beta_{t-1} + w_t \\
+Y_t &= X_t \cdot \beta_t + v_t
+\end{align}
+
+This is nonlinear in the state, so use Extended Kalman Filter (EKF) or Unscented Kalman Filter (UKF).
+
+\subsection{EKF Implementation}
+
+Linearize around $\hat{\beta}_{t|t-1}$:
+\begin{align}
+F_t &= 1 \\
+H_t &= X_t \\
+P_{t|t-1} &= P_{t-1|t-1} + Q \\
+S_t &= X_t P_{t|t-1} X_t + R \\
+K_t &= P_{t|t-1} X_t / S_t \\
+\hat{\beta}_{t|t} &= \hat{\beta}_{t|t-1} + K_t (Y_t - X_t \hat{\beta}_{t|t-1}) \\
+P_{t|t} &= (1 - K_t X_t) P_{t|t-1}
+\end{align}
+
+\begin{algorithmbox}[Kalman Filter for Time-Varying Hedge Ratio]
+\begin{verbatim}
+
+_0$, $P_0$, $Q$, $R$
+_{t|t}\}$, confidence $\{P_{t|t}\}$
+For $t = 1$ to $T$:
+    Predict: $\hat{\beta}_{t|t-1} = \hat{\beta}_{t-1|t-1}$\
+    $P_{t|t-1} = P_{t-1|t-1} + Q$\
+
+    Compute measurement:\
+    $H_t = X_t$\
+    $S_t = X_t P_{t|t-1} X_t + R$\
+    $K_t = P_{t|t-1} X_t / S_t$\
+
+    Update:\
+    $\hat{\beta}_{t|t} = \hat{\beta}_{t|t-1} + K_t (Y_t - X_t \hat{\beta}_{t|t-1})$\
+    $P_{t|t} = (1 - K_t X_t) P_{t|t-1}$\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Comparison: Rolling OLS vs Kalman}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|p{3cm}|p{2.5cm}|p{2.5cm}|}
+\hline
+\textbf{Aspect} & \textbf{Rolling OLS (60-day)} & \textbf{Kalman Filter} \\
+\hline
+Responsiveness & Sluggish (50-day lag) & Responsive (current) \\
+\hline
+Parameter uncertainty & Not modeled & Modeled (covariance $P$) \\
+\hline
+Jump handling & Ignored & Adapts immediately \\
+\hline
+Computational & $O(n)$ per window & $O(1)$ per step \\
+\hline
+Memory & Needs last 60 prices & Only current state \\
+\hline
+\end{tabular}
+\caption{Rolling OLS vs Kalman Filter}
+\end{table}
+
+\section{Entry and Exit Signals}
+
+\subsection{Entry Conditions}
+
+Trade the pair when all of the following hold:
+\begin{enumerate}
+    \item Spread is at least $k$ standard deviations from mean (typically $k \in [1.5, 2.5]$)
+    \item Cointegration test p-value $< 0.05$ (on rolling window)
+    \item Half-life of mean reversion is in reasonable range ($5 < HL < 60$ days)
+    \item ML model predicts high probability of mean reversion
+    \item Not in drawdown recovery mode (capital preservation)
+\end{enumerate}
+
+\subsection{Exit Conditions}
+
+Close position when:
+\begin{enumerate}
+    \item Spread crosses back to zero (mean reversion completed)
+    \item Maximum holding time reached (e.g., $2 \times \text{half-life}$)
+    \item Stop loss hit (e.g., $3\sigma$ move against position)
+    \item Cointegration breaks (p-value $> 0.10$ on rolling window)
+    \item Portfolio stop loss activated
+\end{enumerate}
+
+\section{Transaction Costs and Execution}
+
+\subsection{Bid-Ask Spread}
+
+Entry cost: $\text{Entry Cost} = (\text{spread}_{Y} + \text{spread}_{X}) / 2$
+
+For 2-leg trade with tight spreads: ~2-5 bps typical.
+
+\subsection{Slippage}
+
+Estimated based on order size relative to typical volume. For medium-sized orders:
+\begin{align}
+\text{Slippage} = \text{Spread} + \text{Impact} = \text{Spread} + c \sqrt{\frac{\text{Order Size}}{\text{ADV}}}
+\end{align}
+
+Conservative estimate: 5-10 bps for retail, 1-2 bps for institutional.
+
+\subsection{Total Transaction Cost}
+
+For round-trip (enter and exit):
+\begin{align}
+\text{Total Cost} = 2 \times (\text{Spread} + \text{Slippage}) + \text{Commissions}
+\end{align}
+
+Example: Entry+exit = 0.04\% for a pair with tight liquidity.
+
+\begin{infobox}
+\textbf{Profitability Check:} Expected profit must exceed $2 \times \text{transaction cost}$. With 4 bps round-trip cost, need expected move of at least 8 bps to break even (before considering time value and risk).
+\end{infobox}
+
+% ============================================================================
+% CHAPTER 12: FEATURE ENGINEERING FOR PAIRS TRADING
+% ============================================================================
+\chapter{Feature Engineering: 200+ Feature Suite}
+
+\section{Feature Categories and Dimensionality}
+
+Total: 200+ features across 8 categories
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Feature Category} & \textbf{Quantity} \\
+\hline
+1. Spread Statistics & 25 \\
+2. Cointegration Features & 15 \\
+3. Regime/State Features & 12 \\
+4. Kalman Filter Features & 18 \\
+5. Volatility Features & 35 \\
+6. Technical Indicators & 60 \\
+7. Microstructure Features & 20 \\
+8. Cross-Asset Features & 20 \\
+\hline
+\textbf{Total} & \textbf{205} \\
+\hline
+\end{tabular}
+\caption{Feature Suite Composition}
+\end{table}
+
+\section{Spread Statistics Features (25)}
+
+\subsection{Basic Spread Metrics}
+
+\begin{enumerate}
+    \item Raw spread: $Z_t = Y_t - \beta_t X_t$
+    \item Log-spread: $\ln(Y_t / X_t)$
+    \item Normalized spread: $(Z_t - \mu) / \sigma$ (rolling mean/std)
+    \item Percentage spread: $Z_t / Y_t$
+\end{enumerate}
+
+\subsection{Z-Score Features}
+
+\begin{itemize}
+    \item Z-score (1-day rolling): $(Z_t - \text{mean}[1]) / \text{std}[1]$
+    \item Z-score (5-day rolling): $(Z_t - \text{mean}[5]) / \text{std}[5]$
+    \item Z-score (20-day rolling)
+    \item Z-score (60-day rolling)
+    \item Z-score deviation from zero
+    \item Absolute z-score
+\end{itemize}
+
+\subsection{Spread Dynamics}
+
+\begin{itemize}
+    \item Spread change: $\Delta Z_t = Z_t - Z_{t-1}$
+    \item Spread momentum: $\sum_{i=1}^5 \Delta Z_{t-i}$ (5-day change)
+    \item Spread velocity: $(Z_t - Z_{t-5}) / 5$
+    \item Spread acceleration: $\Delta Z_t - \Delta Z_{t-1}$
+    \item Mean reversion indicator: $\mathbb{1}[\Delta Z_t$ and $(Z_t - \mu)$ have opposite sign$]$
+\end{itemize}
+
+\subsection{Tail Behavior}
+
+\begin{itemize}
+    \item Distance to mean: $|Z_t - \mu|$
+    \item Quantile position: percentile of $Z_t$ in distribution
+    \item Tail indicator: $\mathbb{1}[|Z_t| > 95\%$ quantile$]$
+    \item Extreme events counter: # of days with $|Z| > 2\sigma$ (5-day window)
+\end{itemize}
+
+\section{Cointegration Features (15)}
+
+\subsection{Cointegration Stability}
+
+\begin{enumerate}
+    \item Rolling Engle-Granger p-value (window = 60 days)
+    \item Rolling Johansen trace statistic
+    \item Rolling max-eigenvalue statistic
+    \item Cointegration p-value trend: is it improving or deteriorating?
+    \item Number of days since last cointegration test
+    \item Beta stability: variance of rolling $\beta$ estimate
+\end{enumerate}
+
+\subsection{Error Correction Features}
+
+\begin{enumerate}
+    \item ECM coefficient: $\alpha$ (speed of adjustment to equilibrium)
+    \item ECM significance: t-stat of $\alpha$
+    \item Half-life of mean reversion (from AR(1) on spread)
+    \item Half-life quintile (is half-life long or short?)
+    \item Adjustment lag: days since last mean-crossing
+    \item Expected time to mean (from OU model)
+\end{enumerate}
+
+\section{Regime/State Features (12)}
+
+\subsection{HMM Regime Probabilities}
+
+For a 3-state HMM (Bear, Normal, Bull):
+\begin{enumerate}
+    \item Probability of Bear regime
+    \item Probability of Normal regime
+    \item Probability of Bull regime
+    \item Most likely regime (argmax)
+    \item Regime entropy: $-\sum_i P_i \ln(P_i)$ (uncertainty about regime)
+    \item Regime switching indicator: change in most-likely regime from previous day
+\end{enumerate}
+
+\subsection{Market Regime Indicators}
+
+\begin{enumerate}
+    \item Volatility regime (High/Medium/Low) based on percentile
+    \item Correlation regime between X and Y
+    \item Trend regime (using Hurst exponent)
+    \item Volume regime
+\end{enumerate}
+
+\section{Kalman Filter Features (18)}
+
+\subsection{State Features}
+
+\begin{enumerate}
+    \item Kalman-estimated hedge ratio $\hat{\beta}_{t|t}$
+    \item Smoothed hedge ratio (using backward pass)
+    \item Hedge ratio change: $\hat{\beta}_{t|t} - \hat{\beta}_{t-1|t-1}$
+    \item Hedge ratio volatility: rolling std of $\hat{\beta}$
+\end{enumerate}
+
+\subsection{Uncertainty Features}
+
+\begin{enumerate}
+    \item Kalman filter state covariance $P_{t|t}$
+    \item Covariance trace: $\text{tr}(P_{t|t})$ (total uncertainty)
+    \item Covariance determinant: $\det(P_{t|t})$ (entropy)
+    \item Confidence metric: $1 / (1 + P_{t|t})$ (inverse of uncertainty)
+    \item Uncertainty trend: is it increasing or decreasing?
+\end{enumerate}
+
+\subsection{Filter Dynamics}
+
+\begin{enumerate}
+    \item Innovation (prediction error): $\mathbf{y}_t = Z_t - \hat{Z}_{t|t-1}$
+    \item Innovation std: rolling volatility of innovations
+    \item Kalman gain $K_t$
+    \item Q/R ratio (tuning parameter health)
+    \item Filter consistency: ratio of actual vs expected error variance
+\end{enumerate}
+
+\section{Volatility Features (35)}
+
+\subsection{GARCH-based Features}
+
+On the spread $Z_t$:
+\begin{enumerate}
+    \item GARCH conditional volatility $\sigma_t^2$
+    \item GARCH persistence: $\alpha + \beta$ (how fast shocks decay)
+    \item GARCH long-run volatility: $\omega / (1 - \alpha - \beta)$
+    \item GARCH innovation: squared residual from GARCH fit
+    \item GARCH residual z-score
+\end{enumerate}
+
+\subsection{Rolling Volatility}
+
+\begin{enumerate}
+    \item Rolling std (5, 10, 20, 60-day windows)
+    \item Volatility of volatility (rolling std of rolling std)
+    \item Volatility trend: is volatility increasing or decreasing?
+    \item Volatility mean-reversion (OU model fitted to log-volatility)
+\end{enumerate}
+
+\subsection{Cross-Asset Volatility}
+
+\begin{enumerate}
+    \item Volatility of $X$: rolling std
+    \item Volatility of $Y$: rolling std
+    \item Volatility ratio: $\sigma_X / \sigma_Y$
+    \item Volatility correlation: rolling correlation of $|r_X|$ and $|r_Y|$
+\end{enumerate}
+
+\subsection{Tail Risk Measures}
+
+\begin{enumerate}
+    \item Value-at-Risk (VaR): 5\% left tail
+    \item Conditional VaR (CVaR): expected loss beyond VaR
+    \item Skewness: rolling skewness of returns
+    \item Kurtosis: rolling excess kurtosis
+    \item Tail indicator: fraction of days in tail region (last 5 days)
+\end{enumerate}
+
+\section{Technical Indicators on Spread (60)}
+
+\subsection{Momentum Indicators}
+
+\begin{enumerate}
+    \item RSI (5, 10, 20, 60-day periods): 4 features
+    \item MACD: 3 features (line, signal, histogram)
+    \item Rate of Change (ROC): 3 features (5, 20, 60-day)
+    \item Momentum: $(Z_t - Z_{t-k}) / k$ for $k \in \{5, 20, 60\}$: 3 features
+\end{enumerate}
+
+\subsection{Trend Indicators}
+
+\begin{enumerate}
+    \item Moving averages: SMA, EMA for periods 5, 10, 20, 60: 8 features
+    \item Moving average convergence: (current - SMA) / SMA: 4 features
+    \item ADX (Average Directional Index): 2 features (+DI, -DI)
+    \item Trend direction: $\mathbb{1}[\text{SMA}_5 > \text{SMA}_{20}]$
+\end{enumerate}
+
+\subsection{Volatility Indicators}
+
+\begin{enumerate}
+    \item Bollinger Bands width: (upper - lower) / middle
+    \item BB %B: (price - lower) / width (position within bands)
+    \item ATR (Average True Range): 1 feature
+    \item Keltner Channels: similar to BB but ATR-based
+\end{enumerate}
+
+\subsection{Mean Reversion Indicators}
+
+\begin{enumerate}
+    \item Deviation from SMA: $(Z - \text{SMA}_{20}) / \text{SMA}_{20}$: multiple periods
+    \item KDJ (Stochastic): \%K, \%D for 14-day window: 2 features
+    \item Williams \%R: similar to KDJ
+\end{enumerate}
+
+\section{Microstructure Features (20)}
+
+\subsection{Liquidity Metrics}
+
+\begin{enumerate}
+    \item Bid-ask spread for $X$: (ask - bid) / mid
+    \item Bid-ask spread for $Y$
+    \item Spread ratio: spread$_X$ / spread$_Y$ (indicates easier leg to trade)
+    \item Spread change: is it widening or tightening?
+\end{enumerate}
+
+\subsection{Volume Indicators}
+
+\begin{enumerate}
+    \item Trading volume for $X$ (current vs 20-day avg)
+    \item Trading volume for $Y$
+    \item Volume correlation: rolling corr of volumes
+    \item Volume imbalance: (vol$_Y$ - vol$_X$) / (vol$_Y$ + vol$_X$)
+    \item Volume trend: is volume increasing or decreasing?
+\end{enumerate}
+
+\subsection{Order Flow}
+
+\begin{enumerate}
+    \item Buy/sell imbalance: indicator of directional flow
+    \item High minus low: (daily high - daily low) / close
+    \item Close minus open: (close - open) / open
+    \item Intraday volatility: ratio of range to close
+\end{enumerate}
+
+\section{Cross-Asset Features (20)}
+
+\subsection{Correlation Features}
+
+\begin{enumerate}
+    \item Rolling correlation: rolling Pearson corr between $X$ and $Y$
+    \item Correlation z-score: deviation from historical mean
+    \item Correlation regime: High/Medium/Low based on quintile
+\end{enumerate}
+
+\subsection{Beta and Comovement}
+
+\begin{enumerate}
+    \item Rolling beta: covariance$(X, Y)$ / var$(X)$
+    \item Rolling beta z-score: deviation from mean
+    \item Beta consistency: $\mathbb{1}[\text{current beta} \approx \text{Kalman beta}]$
+\end{enumerate}
+
+\subsection{Lead-Lag Relationships}
+
+\begin{enumerate}
+    \item Cross-correlation at lag 1: does $X$ lead $Y$?
+    \item Cross-correlation at lag -1: does $Y$ lead $X$?
+    \item Information share: fraction of variance explained by $X$ vs $Y$
+    \item Causality indicator: Granger-causality test for $X \to Y$
+\end{enumerate}
+
+\subsection{Spread vs Components}
+
+\begin{enumerate}
+    \item Spread return vs $X$ return correlation
+    \item Spread return vs $Y$ return correlation
+    \item Which component is driving the spread?
+\end{enumerate}
+
+\section{Feature Preprocessing and Normalization}
+
+\subsection{Handling Missing Values}
+
+\begin{enumerate}
+    \item Drop if > 5\% missing in window
+    \item Forward fill for short gaps (< 5 days)
+    \item Linear interpolation for technical indicators
+    \item Group-based median imputation for GARCH features
+\end{enumerate}
+
+\subsection{Standardization}
+
+For each feature $f$:
+\begin{align}
+f_{\text{norm}} = \frac{f - \mu_f}{\sigma_f} \quad \text{(z-score normalization)}
+\end{align}
+
+Compute $\mu_f$ and $\sigma_f$ on training set only, apply to test set.
+
+\subsection{Handling Outliers}
+
+\begin{enumerate}
+    \item Winsorize at 1st and 99th percentile
+    \item Robust standardization: $(f - \text{median}) / \text{MAD}$ (Median Absolute Deviation)
+    \item Log-transform positively skewed features (e.g., volatility)
+\end{enumerate}
+
+\section{Feature Selection}
+
+\subsection{Correlation-Based Filtering}
+
+Remove features highly correlated (correlation $> 0.95$) to avoid multicollinearity.
+
+\subsection{Information Coefficient (IC)}
+
+For each feature $f$, compute correlation with forward spread direction:
+\begin{align}
+\text{IC}_f = \text{corr}(f_t, \text{sign}(\Delta Z_{t+k}))
+\end{align}
+
+Keep only features with $|\text{IC}| > 0.03$ or $\text{IC-IR} > 0.2$.
+
+\subsection{Feature Importance from Models}
+
+Train XGBoost model and extract feature importances. Keep top 100 features by importance.
+
+\subsection{Stability Analysis}
+
+Split data into train/validation/test. Check that feature importance is consistent across folds.
+
+% ============================================================================
+% CHAPTER 13: MACHINE LEARNING FOR SIGNAL ENHANCEMENT
+% ============================================================================
+\chapter{Machine Learning Models for Signal Enhancement}
+
+\section{Problem Formulation}
+
+\textbf{Objective}: Predict whether a spread will mean-revert profitably in the next $k$ days.
+
+\textbf{Target Variable}:
+\begin{align}
+y_{t, k} = \begin{cases} 1 & \text{if } \mathbb{E}[\text{P\&L}_{t, k}] > \text{Transaction Cost} \\ 0 & \text{otherwise} \end{cases}
+\end{align}
+
+where $\text{P\&L}_{t, k} \approx -\text{ZScore}_t \cdot (Z_{t+k} - Z_t)$ (negative z-score profits from reversion).
+
+\textbf{Features}: 200+ features from previous chapter.
+
+\textbf{Model Type}: Classification (or regression for P\&L prediction).
+
+\section{XGBoost for Entry Signal Prediction}
+
+\subsection{Model Configuration}
+
+\begin{lstlisting}[language=Python]
+import xgboost as xgb
+
+model = xgb.XGBClassifier(
+    n_estimators=500,
+    max_depth=7,
+    learning_rate=0.05,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    objective='binary:logistic',
+    eval_metric='auc',
+    random_state=42,
+    verbosity=0
+)
+
+# Train with early stopping
+eval_set = [(X_val, y_val)]
+model.fit(X_train, y_train,
+          eval_set=eval_set,
+          early_stopping_rounds=50,
+          verbose=0)
+\end{lstlisting}
+
+\subsection{Feature Importance}
+
+Extract and plot top features:
+\begin{lstlisting}[language=Python]
+importance_df = pd.DataFrame({
+    'feature': X_train.columns,
+    'importance': model.feature_importances_
+}).sort_values('importance', ascending=False)
+
+print(importance_df.head(20))
+\end{lstlisting}
+
+\subsection{Hyperparameter Tuning}
+
+Use Bayesian optimization:
+\begin{lstlisting}[language=Python]
+from optuna import optimize, create_study
+from optuna.pruners import MedianPruner
+
+def objective(trial):
+    max_depth = trial.suggest_int('max_depth', 5, 15)
+    learning_rate = trial.suggest_float('learning_rate', 0.01, 0.3)
+
+    model = xgb.XGBClassifier(
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        n_estimators=500,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+    score = model.score(X_val, y_val)
+    return score
+
+study = create_study(direction='maximize',
+                     pruner=MedianPruner())
+study.optimize(objective, n_trials=100)
+\end{lstlisting}
+
+\section{LightGBM for Fast Training}
+
+\subsection{Model Configuration}
+
+\begin{lstlisting}[language=Python]
+import lightgbm as lgb
+
+model = lgb.LGBMClassifier(
+    n_estimators=500,
+    max_depth=7,
+    num_leaves=31,
+    learning_rate=0.05,
+    objective='binary',
+    metric='auc',
+    random_state=42,
+    verbose=-1
+)
+
+model.fit(X_train, y_train,
+          eval_set=[(X_val, y_val)],
+          early_stopping_rounds=50,
+          callbacks=[lgb.log_evaluation()])
+\end{lstlisting}
+
+\subsection{Advantages over XGBoost}
+
+\begin{itemize}
+    \item 10x faster training
+    \item Lower memory usage
+    \item Better for high-dimensional data (200+ features)
+    \item Similar predictive performance
+\end{itemize}
+
+\section{Neural Networks for Complex Patterns}
+
+\subsection{LSTM for Sequence Modeling}
+
+The spread follows a sequence with temporal dependencies. Use LSTM to capture this:
+
+\begin{lstlisting}[language=Python]
+import tensorflow as tf
+from tensorflow.keras import Sequential
+from tensorflow.keras.layers import (
+    LSTM, Dense, Dropout, Bidirectional
+)
+
+model = Sequential([
+    # Reshape to (batch, time_steps, features)
+    # X_train: (n_samples, 20*features) -> (n_samples, 20, features)
+    LSTM(64, return_sequences=True,
+         input_shape=(20, X_train.shape[1])),
+    Dropout(0.2),
+    Bidirectional(LSTM(32, return_sequences=False)),
+    Dropout(0.2),
+    Dense(64, activation='relu'),
+    Dropout(0.1),
+    Dense(1, activation='sigmoid')
+])
+
+model.compile(optimizer='adam',
+              loss='binary_crossentropy',
+              metrics=['auc'])
+
+model.fit(X_train_3d, y_train,
+          validation_data=(X_val_3d, y_val),
+          epochs=50,
+          batch_size=32,
+          callbacks=[
+              tf.keras.callbacks.EarlyStopping(
+                  monitor='val_loss',
+                  patience=5
+              )
+          ])
+\end{lstlisting}
+
+\subsection{Transformer Architecture}
+
+State-of-the-art for sequence modeling:
+
+\begin{lstlisting}[language=Python]
+import tensorflow as tf
+from tensorflow.keras import Sequential
+from tensorflow.keras.layers import (
+    MultiHeadAttention, LayerNormalization,
+    Dense, Dropout, Embedding, GlobalAveragePooling1D
+)
+
+def transformer_block(inputs, head_size, num_heads, ff_dim):
+    attention_output = MultiHeadAttention(
+        num_heads=num_heads, key_dim=head_size
+    )(inputs, inputs)
+    attention_output = Dropout(0.1)(attention_output)
+    attention_output = LayerNormalization(epsilon=1e-6)(
+        inputs + attention_output
+    )
+
+    ff_output = Dense(ff_dim, activation='relu')(
+        attention_output
+    )
+    ff_output = Dropout(0.1)(ff_output)
+    return LayerNormalization(epsilon=1e-6)(
+        attention_output + ff_output
+    )
+
+# Build full model
+inputs = tf.keras.layers.Input(shape=(20, n_features))
+x = transformer_block(inputs, 64, 4, 128)
+x = GlobalAveragePooling1D()(x)
+x = Dense(64, activation='relu')(x)
+x = Dropout(0.1)(x)
+outputs = Dense(1, activation='sigmoid')(x)
+
+model = tf.keras.Model(inputs, outputs)
+\end{lstlisting}
+
+\section{Ensemble Methods}
+
+\subsection{Voting Classifier}
+
+Combine multiple models:
+
+\begin{lstlisting}[language=Python]
+from sklearn.ensemble import VotingClassifier
+
+ensemble = VotingClassifier([
+    ('xgb', xgb_model),
+    ('lgb', lgb_model),
+    ('mlp', mlp_model),
+    ('logistic', LogisticRegression(max_iter=1000))
+], voting='soft', weights=[0.35, 0.35, 0.20, 0.10])
+
+ensemble.fit(X_train, y_train)
+y_pred_proba = ensemble.predict_proba(X_val)[:, 1]
+\end{lstlisting}
+
+\subsection{Stacking}
+
+Use meta-learner to combine base model outputs:
+
+\begin{lstlisting}[language=Python]
+from sklearn.ensemble import StackingClassifier
+
+base_learners = [
+    ('xgb', xgb.XGBClassifier()),
+    ('lgb', lgb.LGBMClassifier()),
+    ('rf', RandomForestClassifier())
+]
+
+meta_learner = LogisticRegression(max_iter=1000)
+
+stacking = StackingClassifier(
+    estimators=base_learners,
+    final_estimator=meta_learner,
+    cv=5
+)
+
+stacking.fit(X_train, y_train)
+\end{lstlisting}
+
+\section{Regime-Specific Models}
+
+Train separate models for different market regimes:
+
+\begin{lstlisting}[language=Python]
+# Identify regimes from HMM or volatility percentile
+regimes = identify_regimes(data)  # Returns 'bull', 'bear', 'sideways'
+
+models = {}
+for regime in ['bull', 'bear', 'sideways']:
+    regime_mask = regimes == regime
+    X_regime = X_train[regime_mask]
+    y_regime = y_train[regime_mask]
+
+    if len(X_regime) > 100:
+        models[regime] = xgb.XGBClassifier()
+        models[regime].fit(X_regime, y_regime)
+
+# For predictions
+def predict_signal(X_new, regime):
+    return models.get(regime, default_model).predict_proba(X_new)
+\end{lstlisting}
+
+\section{Model Validation and Backtesting}
+
+\subsection{Walk-Forward Validation}
+
+\begin{algorithmbox}[Walk-Forward Validation]
+\begin{verbatim}
+
+}$, test window size $W_{\text{test}}$
+} = W_{\text{train}}$\
+predictions = []\
+
+\While{$t_{\text{start}} + W_{\text{test}} \leq T$}{
+    $t_{\text{end}} = t_{\text{start}}$\
+    $X_{\text{train}} = X[0:t_{\text{end}}]$\
+    $y_{\text{train}} = y[0:t_{\text{end}}]$\
+
+    Train model on $X_{\text{train}}, y_{\text{train}}$\
+
+    $t_{\text{test\_start}} = t_{\text{end}}$\
+    $t_{\text{test\_end}} = t_{\text{end}} + W_{\text{test}}$\
+
+    Generate predictions on $X[t_{\text{test\_start}}: t_{\text{test\_end}}]$\
+    Store predictions\
+
+    $t_{\text{start}} += W_{\text{test}}$ (roll forward)\
+
+Evaluate on all OOS predictions\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\subsection{Evaluation Metrics}
+
+For classification:
+\begin{itemize}
+    \item Precision: TP / (TP + FP)
+    \item Recall: TP / (TP + FN)
+    \item F1 Score: $2 \cdot \text{Precision} \cdot \text{Recall} / (\text{Precision} + \text{Recall})$
+    \item ROC-AUC: Area under ROC curve
+    \item PR-AUC: Area under Precision-Recall curve
+\end{itemize}
+
+\begin{lstlisting}[language=Python]
+from sklearn.metrics import (
+    classification_report, roc_auc_score,
+    confusion_matrix, roc_curve, auc
+)
+
+y_pred = model.predict(X_val)
+y_pred_proba = model.predict_proba(X_val)[:, 1]
+
+print(classification_report(y_val, y_pred))
+print(f"ROC-AUC: {roc_auc_score(y_val, y_pred_proba):.4f}")
+
+fpr, tpr, _ = roc_curve(y_val, y_pred_proba)
+plt.plot(fpr, tpr, label=f'AUC = {auc(fpr, tpr):.3f}')
+plt.xlabel('FPR')
+plt.ylabel('TPR')
+plt.legend()
+plt.show()
+\end{lstlisting}
+
+% ============================================================================
+% CHAPTER 14: PORTFOLIO CONSTRUCTION AND POSITION SIZING
+% ============================================================================
+\chapter{Portfolio Construction Across Multiple Pairs}
+
+\section{Multi-Pair Portfolio Management}
+
+\subsection{Portfolio Selection Problem}
+
+With candidate pairs scored by cointegration strength, select top $N$ pairs to trade:
+\begin{align}
+\max_N \text{(Expected Portfolio Sharpe Ratio)}
+\end{align}
+
+Subject to:
+\begin{itemize}
+    \item Maximum $N$ pairs in portfolio
+    \item Each pair must be cointegrated (p-value $< 0.05$)
+    \item Correlation between pairs below threshold (to reduce portfolio concentration)
+    \item Liquidity constraint (sufficient volume to trade)
+\end{itemize}
+
+\section{Mean-Variance Optimization}
+
+Given $N$ pairs with expected returns $\boldsymbol{\mu}$ and covariance $\boldsymbol{\Sigma}$:
+\begin{align}
+\max_{\mathbf{w}} \mathbf{w}^T \boldsymbol{\mu} - \frac{\lambda}{2} \mathbf{w}^T \boldsymbol{\Sigma} \mathbf{w}
+\end{align}
+
+Subject to: $\sum_i w_i = 1$ (fully invested), $w_i \geq 0$ (long-only for spreads).
+
+Solution (with Lagrange multipliers):
+\begin{align}
+\mathbf{w}^* = \frac{1}{\lambda} \boldsymbol{\Sigma}^{-1} \boldsymbol{\mu}
+\end{align}
+
+\subsection{Implementation}
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+from scipy.optimize import minimize
+from sklearn.covariance import LedoitWolf
+
+# Estimate covariance with Ledoit-Wolf shrinkage
+le = LedoitWolf()
+cov_shrunk, _ = le.fit(pair_returns).covariance_, le.shrinkage_
+
+# Mean-variance optimization
+def objective(w, mu, cov, lambda_param):
+    return -(w @ mu - (lambda_param/2) * (w @ cov @ w))
+
+mu = pair_returns.mean()
+constraints = ({'type': 'eq', 'fun': lambda w: np.sum(w) - 1})
+bounds = tuple((0, 0.3) for _ in range(len(mu)))  # Max 30% per pair
+initial_w = np.ones(len(mu)) / len(mu)
+
+result = minimize(
+    objective,
+    initial_w,
+    args=(mu, cov_shrunk, lambda_param=1.0),
+    method='SLSQP',
+    bounds=bounds,
+    constraints=constraints
+)
+
+optimal_weights = result.x
+\end{lstlisting}
+
+\section{Risk Parity for Pairs}
+
+Allocate capital such that each pair contributes equally to portfolio risk:
+\begin{align}
+w_i \propto \frac{1}{\sigma_i}
+\end{align}
+
+Normalized:
+\begin{align}
+w_i = \frac{1/\sigma_i}{\sum_j 1/\sigma_j}
+\end{align}
+
+\begin{lstlisting}[language=Python]
+# Risk parity weights
+volatilities = pair_returns.std()
+risk_parity_weights = (1 / volatilities) / (1 / volatilities).sum()
+
+# Contribution to portfolio volatility
+portfolio_vol = np.sqrt(risk_parity_weights @ cov_matrix @ risk_parity_weights)
+risk_contrib = risk_parity_weights * (cov_matrix @ risk_parity_weights) / portfolio_vol
+
+assert np.allclose(risk_contrib, risk_contrib[0])  # All equal
+\end{lstlisting}
+
+\section{Kelly Criterion for Pairs}
+
+For optimal growth, allocate fraction:
+\begin{align}
+f^* = \frac{\text{Win Rate} - (1 - \text{Win Rate}) / (\text{Profit Factor} - 1)}{\text{Profit Factor}}
+\end{align}
+
+More generally, for many pairs, use fractional Kelly (Kelly / N for safety):
+\begin{align}
+w_i = \frac{f_i^*}{N}
+\end{align}
+
+\begin{warningbox}
+Full Kelly can be aggressive and lead to large drawdowns. Use 0.25 Kelly (quarter Kelly) for more conservative sizing in practice.
+\end{warningbox}
+
+\section{Correlation and Concentration Risk}
+
+\subsection{Portfolio Correlation Matrix}
+
+Compute rolling correlation between pair returns:
+\begin{align}
+\rho_{ij, t} = \text{corr}(r_i[t-w:t], r_j[t-w:t])
+\end{align}
+
+Monitor for spikes (indicate crisis/contagion).
+
+\subsection{Correlation-Adjusted Weights}
+
+When pairs become correlated, reduce their combined weight:
+\begin{align}
+w_i^{\text{adj}} = w_i \cdot \frac{1}{1 + \sum_{j \neq i} \rho_{ij} \mathbb{1}[\rho_{ij} > 0.5]}
+\end{align}
+
+\subsection{Eigenvector Concentration}
+
+Compute principal component analysis of pair returns. If first eigenvector has large concentration on few pairs:
+\begin{align}
+\text{Concentration} = \frac{\max_i \lambda_i}{\sum_i \lambda_i}
+\end{align}
+
+If concentration $> 0.5$, reduce exposure or diversify to less correlated pairs.
+
+\section{Dynamic Position Sizing}
+
+\subsection{Kelly-Based Sizing with Volatility Scaling}
+
+\begin{align}
+\text{Position Size}_i = \frac{w_i \cdot \text{Capital}}{\sigma_i} \cdot \text{Leverage}_i
+\end{align}
+
+where $\sigma_i$ is the realized volatility of pair $i$.
+
+\subsection{Drawdown-Based Scaling}
+
+If portfolio drawdown exceeds threshold, reduce all positions:
+\begin{align}
+\text{Scale Factor} = \begin{cases}
+1.0 & \text{if DD} < 5\% \\
+0.8 & \text{if } 5\% < \text{DD} < 10\% \\
+0.6 & \text{if } 10\% < \text{DD} < 15\% \\
+0.3 & \text{if DD} > 15\%
+\end{cases}
+\end{align}
+
+\subsection{ML-Based Position Sizing}
+
+Train model to predict probability of closing profitably:
+\begin{align}
+\text{Position Size} = w_i \cdot P(\text{Profitable}) \cdot \text{Scale Factor}
+\end{align}
+
+\section{Rebalancing Frequency}
+
+\subsection{Static Rebalancing}
+
+Rebalance portfolio weights on fixed schedule (daily, weekly, monthly).
+
+Tradeoff:
+\begin{itemize}
+    \item Daily: responsive but high transaction costs
+    \item Weekly: balance between responsiveness and cost
+    \item Monthly: low cost but can miss regime changes
+\end{itemize}
+
+\subsection{Dynamic Rebalancing}
+
+Rebalance when:
+\begin{itemize}
+    \item Any pair's weight drifts by $> 20\%$ from target
+    \item Correlation between pairs changes significantly
+    \item New cointegration relationship discovered
+    \item Portfolio enters new volatility regime
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 15: BACKTESTING FRAMEWORK
+% ============================================================================
+\chapter{Backtesting Framework and Performance Evaluation}
+
+\section{Walk-Forward Backtesting}
+
+The definitive test for quantitative strategies.
+
+\subsection{Design Parameters}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Parameter} & \textbf{Typical Value} & \textbf{Notes} \\
+\hline
+Training window & 252 days (1 year) & Calibrate strategy \\
+Testing window & 63 days (1 quarter) & Out-of-sample test \\
+Rolling frequency & 21 days (monthly rebal) & Overlap for smoothness \\
+Retraining & Weekly & Update models \\
+\hline
+\end{tabular}
+\caption{Walk-Forward Backtesting Parameters}
+\end{table}
+
+\subsection{Implementation Algorithm}
+
+\begin{algorithmbox}[Walk-Forward Backtesting Algorithm]
+\begin{verbatim}
+
+}$, test window $W_{\text{test}}$, retraining period $\Delta t$
+} = 0$\
+$t_{\text{train\_end}} = W_{\text{train}}$\
+$t_{\text{test\_start}} = W_{\text{train}}$\
+$t_{\text{test\_end}} = W_{\text{train}} + W_{\text{test}}$\
+
+equity\_curve = [initial\_capital]\
+all\_trades = []\
+
+\While{$t_{\text{test\_end}} \leq T$}{
+    Training Phase:\
+    Identify cointegrated pairs on $[t_{\text{train\_start}}, t_{\text{train\_end}}]$\
+    Estimate Kalman filter parameters on cointegrated pairs\
+    Train ML signal model\
+    Compute optimal portfolio weights\
+
+    Testing Phase:\
+    \For{$t = t_{\text{test\_start}}$ to $t_{\text{test\_end}}$}{
+        For each pair:\
+        - Generate entry signal from ML model\
+        - Update Kalman filter hedge ratio\
+        - Compute spread z-score\
+        - Apply entry/exit logic\
+        - Execute trades with transaction costs\
+        - Compute P\&L with slippage\
+
+        Rebalance portfolio weights\
+        Update equity curve\
+    
+    Roll Windows:\
+    $t_{\text{train\_start}} += \Delta t$\
+    $t_{\text{train\_end}} += \Delta t$\
+    $t_{\text{test\_start}} += \Delta t$\
+    $t_{\text{test\_end}} += \Delta t$\
+
+Compute performance metrics on all equity curves\
+
+\end{verbatim}
+\end{algorithmbox}
+
+\section{Transaction Cost Modeling}
+
+\subsection{Components}
+
+Total round-trip cost for a pair trade:
+\begin{align}
+\text{Cost} = 2 \times (\text{Spread} + \text{Slippage}) + \text{Commission}
+\end{align}
+
+where:
+\begin{align}
+\text{Spread} &: \text{bid-ask spread of each leg (avg)} \\
+\text{Slippage} &: \text{price impact of order} \\
+\text{Commission} &: \text{broker fee}
+\end{align}
+
+\subsection{Spread Estimation}
+
+\begin{itemize}
+    \item For stocks: use historical bid-ask data or market maker reports
+    \item Typical for stocks: 1-2 bps (0.01-0.02\%)
+    \item Tight pairs (same sector): 2-5 bps
+    \item Wider pairs (different sectors): 5-10 bps
+\end{itemize}
+
+\subsection{Slippage Modeling}
+
+For order of size $Q$ with average daily volume $V$:
+\begin{align}
+\text{Slippage} = c \sqrt{\frac{Q}{V}} \quad \text{(linear model)}
+\end{align}
+
+or more sophisticated:
+\begin{align}
+\text{Slippage} = a \sqrt{\frac{Q}{V}} + b \frac{Q}{V} \quad \text{(nonlinear model)}
+\end{align}
+
+Typical values: $c \approx 0.5$ (0.5 basis points per unit sqrt(order ratio)).
+
+\subsection{Commission}
+
+\begin{itemize}
+    \item Retail: 1-2 bps per trade
+    \item Institutional: 0.1-0.5 bps per trade
+    \item Per-pair trade: $2 \times \text{commission}$ (enter and exit both legs)
+\end{itemize}
+
+\subsection{Implementation}
+
+\begin{lstlisting}[language=Python]
+def compute_transaction_cost(
+    pair_prices,  # (price_X, price_Y)
+    order_size,  # (qty_X, qty_Y)
+    volume,  # (vol_X, vol_Y)
+    spreads,  # (spread_X, spread_Y) in bps
+    slippage_coeff=0.5,
+    commission_bps=1.0
+):
+    """Compute total round-trip transaction cost."""
+
+    # Bid-ask spread cost (enter and exit)
+    spread_cost = 2 * np.mean(spreads) / 10000
+
+    # Slippage cost
+    slippage_X = slippage_coeff * np.sqrt(order_size[0] / volume[0])
+    slippage_Y = slippage_coeff * np.sqrt(order_size[1] / volume[1])
+    slippage_cost = (slippage_X + slippage_Y) / 2 / 10000
+
+    # Commission cost (enter and exit)
+    commission_cost = 2 * commission_bps / 10000
+
+    total_cost = spread_cost + slippage_cost + commission_cost
+    return total_cost
+\end{lstlisting}
+
+\section{Slippage Modeling}
+
+Realistic slippage depends on:
+\begin{itemize}
+    \item Time of day (wider spreads before/after hours)
+    \item Market regime (wider in crisis)
+    \item News events (gap risk)
+    \item Volatility (wider spreads in high vol)
+\end{itemize}
+
+\subsection{Empirical Slippage Model}
+
+\begin{lstlisting}[language=Python]
+def adaptive_slippage(time_of_day, volatility, order_size, volume):
+    """Compute slippage adjusted for market conditions."""
+
+    # Base slippage
+    base_slippage = 0.5 * np.sqrt(order_size / volume)
+
+    # Time-of-day adjustment
+    if 9 <= time_of_day.hour < 10:  # Pre-market
+        time_adj = 1.5
+    elif 15 <= time_of_day.hour < 16:  # Close
+        time_adj = 1.2
+    elif 10 <= time_of_day.hour < 15:  # Normal hours
+        time_adj = 1.0
+    else:
+        time_adj = 2.0
+
+    # Volatility adjustment
+    vol_adj = volatility / historical_volatility_mean
+    vol_adj = np.clip(vol_adj, 0.5, 2.0)
+
+    # Combined
+    slippage = base_slippage * time_adj * vol_adj
+    return slippage
+\end{lstlisting}
+
+\section{Performance Metrics}
+
+\subsection{Return Metrics}
+
+\begin{align}
+\text{Total Return} &= \frac{\text{Ending Value} - \text{Starting Value}}{\text{Starting Value}} \\
+\text{Annual Return} &= (1 + \text{Total Return})^{252/n\_days} - 1 \\
+\text{CAGR} &= (\text{Ending Value} / \text{Starting Value})^{1/n\_years} - 1
+\end{align}
+
+\subsection{Risk Metrics}
+
+\begin{align}
+\text{Volatility} &= \text{std}(\text{Daily Returns}) \times \sqrt{252} \\
+\text{Sharpe Ratio} &= \frac{\text{Annual Return} - \text{Risk-Free Rate}}{\text{Volatility}} \\
+\text{Sortino Ratio} &= \frac{\text{Annual Return} - \text{Risk-Free Rate}}{\text{Downside Volatility}} \\
+\text{Calmar Ratio} &= \frac{\text{Annual Return}}{\text{Max Drawdown}} \\
+\text{Information Ratio} &= \frac{\text{Annual Return} - \text{Benchmark Return}}{\text{Tracking Error}}
+\end{align}
+
+\subsection{Drawdown Metrics}
+
+\begin{align}
+\text{Max Drawdown} &= \min_t \left( \frac{\text{Equity}_t - \text{Peak}_t}{\text{Peak}_t} \right) \\
+\text{Avg Drawdown} &= \text{average of all drawdown periods} \\
+\text{Drawdown Duration} &= \text{length of worst drawdown period}
+\end{align}
+
+\subsection{Win Rate and Profit Factor}
+
+\begin{align}
+\text{Win Rate} &= \frac{\text{\# Winning Trades}}{\text{Total \# Trades}} \\
+\text{Profit Factor} &= \frac{\text{Gross Profit}}{\text{Gross Loss}} \\
+\text{Payoff Ratio} &= \frac{\text{Average Win}}{\text{Average Loss}} \\
+\text{Expectancy} &= \text{Win Rate} \times \text{Avg Win} - (1 - \text{Win Rate}) \times \text{Avg Loss}
+\end{align}
+
+\subsection{Information Coefficient (IC) and ICIR}
+
+For each prediction signal $s_t$ and actual outcome $y_t$:
+\begin{align}
+\text{IC}_t &= \text{corr}(s_t, y_{t+1}) \\
+\text{IC\_mean} &= \text{mean}(\text{IC}_t) \\
+\text{IC\_std} &= \text{std}(\text{IC}_t) \\
+\text{ICIR} &= \frac{\text{IC\_mean}}{\text{IC\_std}}
+\end{align}
+
+Interpretation:
+\begin{itemize}
+    \item ICIR $> 0.2$: Excellent predictive power
+    \item ICIR $\in [0.1, 0.2]$: Good
+    \item ICIR $\in [0.05, 0.1]$: Marginal
+    \item ICIR $< 0.05$: Poor/random
+\end{itemize}
+
+\subsection{Rank IC and Rank ICIR}
+
+More robust to outliers than standard IC. Compute IC using Spearman rank correlation instead of Pearson.
+
+\subsection{Implementation}
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
+
+def compute_backtest_metrics(equity_curve, trades_df,
+                            risk_free_rate=0.02):
+    """Compute comprehensive backtest metrics."""
+
+    equity = np.array(equity_curve)
+    returns = np.diff(equity) / equity[:-1]
+
+    # Basic stats
+    total_return = (equity[-1] - equity[0]) / equity[0]
+    annual_return = (1 + total_return) ** (252 / len(returns)) - 1
+    volatility = np.std(returns) * np.sqrt(252)
+
+    # Risk metrics
+    sharpe = (annual_return - risk_free_rate) / volatility
+
+    downside_returns = returns[returns < 0]
+    downside_vol = np.std(downside_returns) * np.sqrt(252)
+    sortino = (annual_return - risk_free_rate) / downside_vol
+
+    # Drawdown
+    cummax = np.maximum.accumulate(equity)
+    drawdown = (equity - cummax) / cummax
+    max_dd = np.min(drawdown)
+    calmar = annual_return / abs(max_dd)
+
+    # Trade stats
+    winning_trades = trades_df[trades_df['pnl'] > 0]
+    losing_trades = trades_df[trades_df['pnl'] < 0]
+
+    win_rate = len(winning_trades) / len(trades_df)
+    avg_win = winning_trades['pnl'].mean()
+    avg_loss = losing_trades['pnl'].mean()
+    profit_factor = winning_trades['pnl'].sum() / abs(losing_trades['pnl'].sum())
+
+    metrics = {
+        'Total Return': total_return,
+        'Annual Return': annual_return,
+        'Volatility': volatility,
+        'Sharpe Ratio': sharpe,
+        'Sortino Ratio': sortino,
+        'Max Drawdown': max_dd,
+        'Calmar Ratio': calmar,
+        'Win Rate': win_rate,
+        'Profit Factor': profit_factor,
+        'Avg Win': avg_win,
+        'Avg Loss': avg_loss,
+        'Total Trades': len(trades_df),
+        'Winning Trades': len(winning_trades),
+        'Losing Trades': len(losing_trades)
+    }
+
+    return metrics
+\end{lstlisting}
+
+\section{Statistical Significance Testing}
+
+\subsection{Sharpe Ratio Significance}
+
+Test if observed Sharpe ratio is statistically significant:
+\begin{align}
+t_{\text{Sharpe}} = \frac{\text{Observed Sharpe} - 0}{\text{SE(Sharpe)}}
+\end{align}
+
+where:
+\begin{align}
+\text{SE(Sharpe)} = \sqrt{\frac{1 + 0.5 S^2 - \text{Skewness} \cdot S / 6 + (\text{Kurtosis} - 3) S^2 / 24}{T}}
+\end{align}
+
+with $S =$ observed Sharpe, $T =$ number of returns.
+
+\subsection{White's Reality Check}
+
+Test whether the strategy's Sharpe ratio is significantly better than $N$ random bootstrap strategies:
+\begin{align}
+p_{\text{value}} = P(\max_i \text{Sharpe}_i^* > \text{Sharpe}_{\text{actual}})
+\end{align}
+
+where $\text{Sharpe}_i^*$ are Sharpe ratios from random permutations.
+
+\subsection{Permutation Testing}
+
+Randomly shuffle entry/exit signals and compare actual performance to null distribution:
+\begin{align}
+p_{\text{value}} = \frac{\text{\# Permutations with return} \geq \text{actual return}}{N_{\text{permutations}}}
+\end{align}
+
+\begin{lstlisting}[language=Python]
+def white_reality_check(strategy_returns, n_random=1000):
+    """Perform White's reality check."""
+
+    obs_sharpe = np.mean(strategy_returns) / np.std(strategy_returns)
+
+    random_sharpes = []
+    for _ in range(n_random):
+        # Randomly permute returns
+        random_returns = np.random.permutation(strategy_returns)
+        random_sharpe = np.mean(random_returns) / np.std(random_returns)
+        random_sharpes.append(random_sharpe)
+
+    random_sharpes = np.array(random_sharpes)
+    p_value = np.mean(random_sharpes >= obs_sharpe)
+
+    return p_value
+\end{lstlisting}
+
+\section{Curve-Fitting and Overfitting Assessment}
+
+\subsection{Out-of-Sample Degradation}
+
+Compare in-sample and OOS performance:
+\begin{align}
+\text{Degradation} = \frac{\text{IS Sharpe} - \text{OOS Sharpe}}{\text{IS Sharpe}}
+\end{align}
+
+Red flags:
+\begin{itemize}
+    \item Degradation $> 30\%$: likely overfitted
+    \item Degradation $> 50\%$: highly overfitted, don't trade
+\end{itemize}
+
+\subsection{Parameter Sensitivity Analysis}
+
+Vary key parameters and observe performance change:
+\begin{itemize}
+    \item Entry threshold: $\pm 0.5\sigma$
+    \item Exit threshold: $\pm 0.2\sigma$
+    \item Kalman Q parameter: $\times 0.5, \times 2$
+    \item Training window: $\pm 50$ days
+\end{itemize}
+
+If performance is unstable (> 20\% change with 10\% parameter change), likely overfitted.
+
+\subsection{Turnover Analysis}
+
+High portfolio turnover (many trades) increases:
+\begin{itemize}
+    \item Transaction costs
+    \item Slippage
+    \item Implementation risk
+\end{itemize}
+
+Track:
+\begin{align}
+\text{Turnover} = \sum_t \sum_i |w_i(t) - w_i(t-1)| \quad \text{(annual)}
+\end{align}
+
+Reasonable targets:
+\begin{itemize}
+    \item < 5: Low turnover (passive-like)
+    \item 5-20: Medium turnover (typical for pairs)
+    \item > 50: High turnover (close to day-trading)
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 16: RISK MANAGEMENT
+% ============================================================================
+\chapter{Risk Management and Portfolio Controls}
+
+\section{Stop-Loss Mechanisms}
+
+\subsection{Position-Level Stops}
+
+For each pair position, set percentage stop loss:
+\begin{align}
+\text{Stop Level} = \text{Entry Level} \times (1 - \text{Stop\%})
+\end{align}
+
+Typical values:
+\begin{itemize}
+    \item Aggressive: 2-5\% (tighter stops, higher turnover)
+    \item Moderate: 5-10\% (balanced)
+    \item Conservative: 10-15\% (wider stops, fewer exits)
+\end{itemize}
+
+Adaptive stop loss based on volatility:
+\begin{align}
+\text{Stop\%} = \text{Base Stop} \times \frac{\sigma_t}{\sigma_{\text{avg}}}
+\end{align}
+
+\subsection{Time-Based Stops}
+
+Close position after maximum holding period:
+\begin{align}
+\text{Max Time} = 2 \times \text{Half-Life of Mean Reversion}
+\end{align}
+
+If mean reversion doesn't occur within this time, exit to avoid extended drawdown.
+
+\subsection{Portfolio-Level Stops}
+
+If daily/weekly loss exceeds threshold, stop trading:
+\begin{align}
+\text{Stop Trading if} \quad \text{Daily P\&L} < -\text{Daily Loss Limit}
+\end{align}
+
+Typical limits:
+\begin{itemize}
+    \item Daily: -1\% to -2\% of capital
+    \item Weekly: -3\% to -5\% of capital
+    \item Monthly: -5\% to -10\% of capital
+\end{itemize}
+
+\section{Cointegration Breakdown Detection}
+
+Cointegrated relationships can break due to:
+\begin{itemize}
+    \item Fundamental changes (e.g., merger, regulation)
+    \item Structural breaks
+    \item Regime changes
+    \item Market dislocations
+\end{itemize}
+
+\subsection{Rolling Cointegration Test}
+
+Retest cointegration on a rolling basis (e.g., weekly):
+\begin{align}
+\text{Engle-Granger p-value}_t = \text{EG test on } [t-63, t]
+\end{align}
+
+\subsection{Cointegration Alert Threshold}
+
+If p-value drifts above 0.10 (from $< 0.05$), mark as "unstable":
+\begin{align}
+\text{Alert if} \quad p_t > 0.10 \text{ for 2+ consecutive weeks}
+\end{align}
+
+Actions:
+\begin{itemize}
+    \item Reduce position size by 50%
+    \item Increase exit aggressiveness
+    \item Consider closing position
+\end{itemize}
+
+\subsection{Beta Instability Detection}
+
+Monitor Kalman filter covariance $P_t$:
+\begin{align}
+\text{Beta Uncertainty} = \sqrt{P_t}
+\end{align}
+
+If uncertainty increases sharply, model is losing confidence:
+\begin{align}
+\text{Alert if} \quad P_t > 2 \times P_{\text{typical}}
+\end{align}
+
+\section{Volatility-Based Position Sizing}
+
+\subsection{VaR-Based Sizing}
+
+Size positions to target maximum drawdown:
+\begin{align}
+\text{Position Size} = \frac{\text{Max Drawdown Budget}}{2 \times \text{95\% VaR}}
+\end{align}
+
+where VaR is estimated from spread distribution.
+
+\subsection{Expected Shortfall (CVaR)}
+
+More conservative measure:
+\begin{align}
+\text{Position Size} = \frac{\text{Max Drawdown Budget}}{2 \times \text{CVaR}_{95\%}}
+\end{align}
+
+where CVaR is the expected loss beyond the 95\% VaR.
+
+\section{Concentration Risk Management}
+
+\subsection{Sector Concentration}
+
+If multiple pairs are from same sector, they're correlated. Monitor:
+\begin{align}
+\text{Sector Weight} = \sum_{\text{pairs in sector}} w_i
+\end{align}
+
+Limit: No sector $> 40\%$ of portfolio.
+
+\subsection{Systemic Risk Monitoring}
+
+Compute principal component analysis of all pair returns. If first PC explains $> 60\%$ of variance, portfolio is concentrated.
+
+Action: Add uncorrelated pairs or reduce leverage.
+
+\section{Liquidity Management}
+
+\subsection{Liquidity Constraints}
+
+For each pair, compute maximum position size:
+\begin{align}
+\text{Max Size} = \text{Daily Volume} \times \text{Position Limit\%}
+\end{align}
+
+Typical limit: 10-20\% of daily volume (to avoid market impact).
+
+\subsection{Spread Widening Alert}
+
+If bid-ask spread on a pair widens significantly:
+\begin{align}
+\text{Alert if} \quad \text{Spread}_t > 1.5 \times \text{Spread}_{\text{avg}}
+\end{align}
+
+Actions:
+\begin{itemize}
+    \item Reduce position size
+    \item Increase slippage buffer in models
+    \item Consider exiting positions
+\end{itemize}
+
+\section{Counterparty and Operational Risk}
+
+\subsection{Broker Risk}
+
+Diversify across brokers:
+\begin{itemize}
+    \item Primary broker: 60\% of capital
+    \item Secondary broker: 30\% of capital
+    \item Emergency broker: 10\% of capital
+\end{itemize}
+
+\subsection{Execution Risk}
+
+\begin{itemize}
+    \item Implement pre-trade checks (position limits, risk limits)
+    \item Require manual approval for large trades
+    \item Monitor for execution failures
+    \item Have rollback procedures
+\end{itemize}
+
+\subsection{Data Quality Monitoring}
+
+\begin{itemize}
+    \item Check for stale quotes
+    \item Detect data gaps
+    \item Alert on suspicious price movements (gaps, reverses)
+    \item Maintain audit trail
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 17: ADVANCED TOPICS AND EXTENSIONS
+% ============================================================================
+\chapter{Advanced Topics and Extensions}
+
+\section{Multi-Leg Statistical Arbitrage}
+
+Extend beyond pairs to triplets, quadruplets, etc.
+
+\subsection{Three-Legged Arbitrage}
+
+For assets $(X_1, X_2, X_3)$ find cointegrating vector $(\beta_1, \beta_2, \beta_3)$ such that:
+\begin{align}
+Z_t = \beta_1 X_{1t} + \beta_2 X_{2t} + \beta_3 X_{3t} \sim I(0)
+\end{align}
+
+Use Johansen test (designed for multivariate cointegration).
+
+\subsection{Network of Cointegrated Assets}
+
+Instead of pairwise testing, build a cointegration network:
+\begin{enumerate}
+    \item All assets: $I(1)$ stocks
+    \item Cointegration links: if $(\beta_1, \beta_2)$ satisfies cointegration
+    \item Find cliques: maximal sets of mutually cointegrated assets
+    \item Trade cliques: go long/short subsets within cliques
+\end{enumerate}
+
+\section{Cointegration in Cryptocurrency Markets}
+
+Cryptocurrencies exhibit different cointegration patterns:
+
+\subsection{Stablecoin Spreads}
+
+Stablecoins (USDT, USDC, BUSD) should all equal \$1. Deviations create arbitrage:
+\begin{align}
+Z_t = \text{USDC}_t - \text{USDT}_t
+\end{align}
+
+Highly mean-reverting. Tight spreads (< 1\%), but liquid markets allow profitable trading.
+
+\subsection{Correlated Altcoins}
+
+Altcoins (ETH, LTC, XRP) often move together, driven by BTC:
+\begin{align}
+\text{Return}_{\text{ETH}} = \alpha + \beta \cdot \text{Return}_{\text{BTC}} + \varepsilon_t
+\end{align}
+
+Beta is time-varying. Use Kalman filter to track it.
+
+\subsection{DEX vs CEX Arbitrage}
+
+Same token trades on different exchanges (Uniswap vs Binance). Cointegration breaks during flash crashes. Monitor cointegration closely.
+
+\section{High-Frequency Pairs Trading}
+
+\subsection{Microstructure-Based Signals}
+
+Trade at sub-second to minute scale using:
+\begin{itemize}
+    \item Bid-ask dynamics (asymmetric information)
+    \item Order flow toxicity
+    \item Realized spread vs effective spread
+    \item Volatility signature
+\end{itemize}
+
+\subsection{Latency and Execution}
+
+Critical at HF timescales:
+\begin{itemize}
+    \item Colocation: reduce network latency
+    \item Custom matching engines: eliminate third-party delays
+    \item Direct market access: bypass broker systems
+\end{itemize}
+
+\subsection{Scalable Backtesting}
+
+For HF strategies, need tick-level data and microsecond-accurate simulation:
+\begin{itemize}
+    \item Store OHLCV data in specialized formats (parquet, HDF5)
+    \item Use compiled backtesting engines (C++, Rust)
+    \item Parallelize across cores/machines
+\end{itemize}
+
+\section{Transaction Cost Optimization}
+
+\subsection{Optimal Execution}
+
+Breaking large order into smaller chunks minimizes market impact:
+\begin{align}
+\text{Total Cost} = \sum_i \text{Impact}_i + \text{Opportunity Cost}
+\end{align}
+
+Tradeoff:
+\begin{itemize}
+    \item Fast execution: high market impact
+    \item Slow execution: risk of adverse price move
+\end{itemize}
+
+Solved via dynamic programming or reinforcement learning.
+
+\subsection{VWAP and TWAP Algorithms}
+
+Execute according to Volume Weighted Average Price (VWAP) or Time Weighted Average Price (TWAP) to minimize regret.
+
+\section{Regime-Switching Models}
+
+\subsection{Markov Regime-Switching}
+
+Model market regimes explicitly:
+\begin{align}
+r_t = \mu_{s_t} + \sigma_{s_t} \varepsilon_t
+\end{align}
+
+where $s_t \in \{1, 2\}$ (bull/bear regimes) with Markov transition.
+
+\subsection{Mixture Models}
+
+Alternative: mixture of Gaussians.
+\begin{align}
+p(r_t) = \sum_{k=1}^K \pi_k \mathcal{N}(\mu_k, \sigma_k^2)
+\end{align}
+
+Fit with EM algorithm.
+
+\section{Non-Linear Cointegration}
+
+\subsection{Threshold Cointegration}
+
+Cointegration relationship is regime-dependent:
+\begin{align}
+Y_t = \begin{cases}
+\beta_1 X_t + Z_t & \text{if } Z_{t-1} > \tau \\
+\beta_2 X_t + Z_t & \text{if } Z_{t-1} \leq \tau
+\end{cases}
+\end{align}
+
+Different hedge ratios in different regimes.
+
+\subsection{Smooth Transition Regression}
+
+\begin{align}
+Y_t = \beta_1 X_t + (\beta_2 - \beta_1) X_t g(Z_{t-1}) + Z_t
+\end{align}
+
+where $g(\cdot)$ is logistic transition function:
+\begin{align}
+g(z) = \frac{1}{1 + e^{-\gamma(z - \tau)}}
+\end{align}
+
+\section{Machine Learning for Pair Selection}
+
+\subsection{Clustering Approach}
+
+Use unsupervised learning to group assets:
+\begin{enumerate}
+    \item Compute pairwise correlation matrix
+    \item Apply hierarchical clustering or K-means
+    \item Within each cluster, identify mean-reverting pairs
+\end{enumerate}
+
+\subsection{Graph Neural Networks}
+
+Model asset relationships as a graph:
+\begin{itemize}
+    \item Nodes: assets
+    \item Edges: cointegration strength (weighted)
+    \item Node features: asset characteristics (sector, beta, vol, etc.)
+\end{itemize}
+
+Train GNN to predict future cointegration strength.
+
+\subsection{Autoencoders for Feature Learning}
+
+Reduce 200+ features to latent representation:
+\begin{lstlisting}[language=Python]
+from tensorflow.keras import layers, Model
+
+# Encoder
+encoder_inputs = layers.Input(shape=(n_features,))
+encoded = layers.Dense(100, activation='relu')(encoder_inputs)
+encoded = layers.Dense(50, activation='relu')(encoded)
+encoded = layers.Dense(20, activation='relu')(encoded)  # Latent
+
+# Decoder
+decoded = layers.Dense(50, activation='relu')(encoded)
+decoded = layers.Dense(100, activation='relu')(decoded)
+decoded = layers.Dense(n_features, activation='linear')(decoded)
+
+autoencoder = Model(encoder_inputs, decoded)
+encoder = Model(encoder_inputs, encoded)
+
+# Train
+autoencoder.compile(optimizer='adam', loss='mse')
+autoencoder.fit(X_train, X_train, epochs=50, validation_split=0.2)
+
+# Use latent representation for clustering
+X_latent = encoder.predict(X_train)
+\end{lstlisting}
+
+% ============================================================================
+% CHAPTER 18: COMMON PROBLEMS AND SOLUTIONS
+% ============================================================================
+\chapter{Common Problems and Solutions}
+
+\section{Cointegration Breakdown}
+
+\subsection{Symptom}
+
+Cointegrated pairs suddenly become uncorrelated. Positions suffer large losses.
+
+\subsection{Root Causes}
+
+\begin{enumerate}
+    \item Fundamental changes: merger, bankruptcy, sector rotation
+    \item Structural breaks: regulatory changes, delisting
+    \item Regime changes: crisis periods (March 2020), flash crashes
+    \item Model error: spurious cointegration (due to look-ahead bias)
+\end{enumerate}
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Monitor rolling cointegration}: Retest weekly. Alert if p-value $> 0.10$.
+    \item \textbf{Reduce position size}: If cointegration weakens, cut exposure.
+    \item \textbf{Diversify pairs}: Don't concentrate on single relationship.
+    \item \textbf{Use time-varying models}: Kalman filter adapts to changes.
+    \item \textbf{Machine learning}: Detect regime changes before they're evident.
+\end{enumerate}
+
+\section{Parameter Instability}
+
+\subsection{Symptom}
+
+Hedge ratio $\beta$ changes significantly over time, causing slippage in P\&L.
+
+\subsection{Root Causes}
+
+\begin{enumerate}
+    \item True market changes: beta does vary
+    \item Estimation error: OLS estimates are noisy
+    \item Window selection: different periods have different estimates
+    \item Overfitting: in-sample optimization of $\beta$
+\end{enumerate}
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Use Kalman filter}: Continuously updates $\beta$ with uncertainty measure.
+    \item \textbf{Longer training window}: More data reduces estimation noise.
+    \item \textbf{Robust regression}: Use TLS or Huber loss instead of OLS.
+    \item \textbf{Cross-validation}: Test $\beta$ on hold-out data.
+    \item \textbf{Ensemble}: Average multiple estimates.
+\end{enumerate}
+
+\section{Overfitting in Pair Selection}
+
+\subsection{Symptom}
+
+In-sample backtest shows 30\%+ annual returns with Sharpe 3.0. Out-of-sample drops to 5\% returns, Sharpe 0.5.
+
+\subsection{Root Causes}
+
+\begin{enumerate}
+    \item Too many pairs tested: inevitable false positives
+    \item In-sample optimization: parameters fit to noise
+    \item Look-ahead bias: accidentally using future information
+    \item Data snooping: testing too many strategies
+\end{enumerate}
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Proper walk-forward testing}: Strictly separate train/test.
+    \item \textbf{Out-of-sample validation}: Always report OOS performance.
+    \item \textbf{Cross-validation}: Use K-fold CV.
+    \item \textbf{Bonferroni correction}: If testing $N$ pairs, use $p < 0.05/N$.
+    \item \textbf{Regularization}: L1/L2 penalties on model complexity.
+\end{enumerate}
+
+\section{Survivorship Bias}
+
+\subsection{Symptom}
+
+Backtest assumes trading all historical pairs, but some were delisted/bankrupt. Real trading only includes survivors, which is better quality -> overstated performance.
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Use adjusted historical data}: Include delisted stocks.
+    \item \textbf{Exclude recent IPOs}: They often have poor liquidity.
+    \item \textbf{Liquidity filter}: Only include stocks with sufficient volume.
+    \item \textbf{Forward-testing}: Paper trade on new data to verify performance.
+\end{enumerate}
+
+\section{Look-Ahead Bias}
+
+\subsection{Symptom}
+
+You use information that wouldn't be available at the time of decision. Example: using $\text{Close}_t$ to generate signal for $\text{Open}_t$ execution.
+
+\subsection{Common Sources}
+
+\begin{enumerate}
+    \item Using close price as signal, executing at open
+    \item Using corporate actions before announcement
+    \item Using future cointegration test results to filter pairs
+    \item Training model on data that includes test period
+\end{enumerate}
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Use previous day's data for signal}: Today's signal -> tomorrow's execution.
+    \item \textbf{Strict data pipeline}: Version control, audit trail.
+    \item \textbf{Code review}: Have someone check for bugs.
+    \item \textbf{Out-of-sample testing}: Catch look-ahead bias.
+\end{enumerate}
+
+\section{Transaction Cost Underestimation}
+
+\subsection{Symptom}
+
+Backtest shows 20\% annual returns. Live trading delivers 5%.
+
+\subsection{Root Causes}
+
+\begin{enumerate}
+    \item Ignored slippage: assumed instant execution
+    \item Ignored commissions: only counted bid-ask spread
+    \item Used mid-price: real execution at ask/bid
+    \item Ignored market impact: large orders move market
+\end{enumerate}
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Conservative cost modeling}: 10-20 bps round-trip.
+    \item \textbf{Paper trading first}: Compare to real costs.
+    \item \textbf{Scalable execution}: Break large orders into pieces.
+    \item \textbf{Venue selection}: Use venues with best execution.
+\end{enumerate}
+
+\section{Volatility Clustering and Risk Concentration}
+
+\subsection{Symptom}
+
+Losses cluster: lose money on 3+ days in a row, creating large drawdowns.
+
+\subsection{Root Causes}
+
+\begin{enumerate}
+    \item Volatility clustering: crisis periods have sustained high vol
+    \item Correlation breakdown: previously uncorrelated pairs become correlated
+    \item Leverage: using margin magnifies losses
+\end{enumerate}
+
+\subsection{Solutions}
+
+\begin{enumerate}
+    \item \textbf{GARCH modeling}: Predict volatility changes.
+    \item \textbf{Dynamic leverage}: Reduce leverage during crisis.
+    \item \textbf{Correlation monitoring}: Alert if pairs become correlated.
+    \item \textbf{Diversification}: Trade uncorrelated pair groups.
+\end{enumerate}
+
+% ============================================================================
+% CHAPTER 19: INFORMATION COEFFICIENT ANALYSIS
+% ============================================================================
+\chapter{Information Coefficient and Signal Quality Metrics}
+
+\section{Information Coefficient (IC) Definition}
+
+\subsection{Standard IC}
+
+Correlation between signal and subsequent return:
+\begin{align}
+\text{IC}_t = \text{corr}(s_t, r_{t+k})
+\end{align}
+
+where:
+\begin{itemize}
+    \item $s_t$: signal value (e.g., z-score)
+    \item $r_{t+k}$: forward return (e.g., 5-day return)
+    \item Time period: typically 1-5 days ahead
+\end{itemize}
+
+\subsection{Rank IC}
+
+Correlation using ranks (Spearman rank correlation):
+\begin{align}
+\text{RankIC}_t = \text{rank\_corr}(s_t, r_{t+k})
+\end{align}
+
+More robust to outliers.
+
+\subsection{Rolling IC}
+
+Compute IC over rolling windows to detect degradation:
+\begin{align}
+\text{IC}[t-20:t] = \text{corr}(s_{t-20:t}, r_{t-20+k:t+k})
+\end{align}
+
+\section{IC Interpretation}
+
+\subsection{Scale}
+
+IC values typically range from -0.1 to +0.1 (very small correlations).
+
+Interpretation:
+\begin{itemize}
+    \item IC $> 0.05$: Excellent (top 1\% of trading signals)
+    \item IC $\in [0.02, 0.05]$: Very good
+    \item IC $\in [0.01, 0.02]$: Good
+    \item IC $\in [0.00, 0.01]$: Marginal/random
+    \item IC $< 0$: Negative correlation (signal is reversed)
+\end{itemize}
+
+\subsection{Practical Implication}
+
+IC of 0.05 translates to annual Sharpe ratio of:
+\begin{align}
+\text{Sharpe} \approx \text{IC} \times \sqrt{252} = 0.05 \times 15.87 \approx 0.79
+\end{align}
+
+More precisely (Grinold and Kahn formula):
+\begin{align}
+\text{Sharpe} = \text{IC} \times \text{Transfer Coefficient} \times \sqrt{\text{Breadth}}
+\end{align}
+
+where:
+\begin{itemize}
+    \item IC: Information coefficient
+    \item Transfer Coefficient: constraint factor (0-1), how fully strategy utilizes signal
+    \item Breadth: number of independent opportunities per year
+\end{itemize}
+
+For pairs trading: breadth $\approx 252$ (daily signals), transfer $\approx 0.8$ (some constraints):
+\begin{align}
+\text{Expected Sharpe} = 0.05 \times 0.8 \times \sqrt{252} \approx 0.63
+\end{align}
+
+\section{IC Information Ratio (ICIR)}
+
+\subsection{Definition}
+
+Standardize IC by its own volatility:
+\begin{align}
+\text{ICIR} = \frac{\text{Mean IC}}{\text{Std Dev IC}}
+\end{align}
+
+where mean and std are computed over time periods.
+
+\subsection{Interpretation}
+
+\begin{itemize}
+    \item ICIR $> 0.5$: Excellent signal quality
+    \item ICIR $\in [0.2, 0.5]$: Good
+    \item ICIR $\in [0.1, 0.2]$: Marginal
+    \item ICIR $< 0.1$: Poor
+\end{itemize}
+
+\subsection{Why ICIR Matters}
+
+Even if mean IC is small, consistent IC across time periods is valuable.
+
+Example:
+\begin{itemize}
+    \item Signal A: IC = 0.03, Std = 0.10 -> ICIR = 0.30
+    \item Signal B: IC = 0.03, Std = 0.02 -> ICIR = 1.50
+\end{itemize}
+
+Signal B is more reliable (lower variance), thus more tradeable.
+
+\section{Rank IC and Rank ICIR}
+
+\subsection{Advantages of Rank IC}
+
+\begin{itemize}
+    \item Robust to outliers in signal or returns
+    \item Doesn't assume linear relationship
+    \item Better for non-normal distributions
+\end{itemize}
+
+\subsection{Computation}
+
+\begin{lstlisting}[language=Python]
+from scipy.stats import spearmanr
+
+def compute_rank_ic(signals, returns):
+    """Compute Rank IC (Spearman correlation)."""
+    rank_corr, pvalue = spearmanr(signals, returns)
+    return rank_corr
+
+# Rolling Rank IC
+rolling_ric = []
+for t in range(window_size, len(data)):
+    s = signals[t-window_size:t]
+    r = returns[t-window_size+k:t+k]
+    ric = compute_rank_ic(s, r)
+    rolling_ric.append(ric)
+
+mean_ric = np.mean(rolling_ric)
+std_ric = np.std(rolling_ric)
+ricir = mean_ric / std_ric
+\end{lstlisting}
+
+\section{Multi-Period IC}
+
+Check predictive power at different horizons:
+\begin{align}
+\text{IC}_1 &= \text{corr}(s_t, r_{t+1}) \quad \text{(next day)} \\
+\text{IC}_5 &= \text{corr}(s_t, r_{t+5}) \quad \text{(next 5 days)} \\
+\text{IC}_{20} &= \text{corr}(s_t, r_{t+20}) \quad \text{(next 20 days)}
+\end{align}
+
+Plot to see if signal is more predictive at specific horizons.
+
+\section{Factor Model IC Analysis}
+
+If using multiple signals/factors, compute factor-specific IC:
+\begin{align}
+\text{IC}_{\text{factor}} = \text{corr}(\text{factor}_t, r_{t+k})
+\end{align}
+
+Identify which factors drive signal quality.
+
+\section{Decay of IC}
+
+IC typically decays as:
+\begin{align}
+\text{IC}(k) = \text{IC}(1) \times e^{-\lambda k}
+\end{align}
+
+Estimate decay rate $\lambda$ from rolling ICs. Faster decay = signal is shorter-lived.
+
+\section{Practical Thresholds}
+
+For pairs trading strategy to be viable:
+\begin{itemize}
+    \item \textbf{Minimum IC}: 0.01 (break-even after costs)
+    \item \textbf{Target IC}: 0.03-0.05 (profitable)
+    \item \textbf{Excellent IC}: 0.05+ (institutional-grade)
+\end{itemize}
+
+And for consistency:
+\begin{itemize}
+    \item \textbf{Minimum ICIR}: 0.05 (acceptable)
+    \item \textbf{Target ICIR}: 0.2+ (good)
+    \item \textbf{Excellent ICIR}: 0.5+ (institutional)
+\end{itemize}
+
+\section{Significance Testing}
+
+Test if observed IC is statistically significant:
+\begin{align}
+t = \frac{\text{IC}}{\text{SE(IC)}} = \text{IC} \times \sqrt{T} \quad \text{(under independence)}
+\end{align}
+
+where $T$ = number of observations.
+
+For significance at 5\% level:
+\begin{align}
+|t| > 1.96 \implies |t| > 1.96 / \sqrt{T}
+\end{align}
+
+Thus:
+\begin{align}
+|IC| > 1.96 / \sqrt{T}
+\end{align}
+
+Example: $T = 252$ days, need $|IC| > 0.124 / \sqrt{252} \approx 0.078$ for 5\% significance.
+
+\begin{infobox}
+\textbf{Important}: Reported IC is often not statistically significant! With only 252 daily observations, need IC $> 0.08$ to be significant at 5\% level. Most IC values you calculate will not be significantly different from zero.
+\end{infobox}
+
+% ============================================================================
+% CHAPTER 20: IMPLEMENTATION CHECKLIST
+% ============================================================================
+\chapter{Implementation Checklist}
+
+\section{Pre-Development Phase}
+
+\begin{itemize}
+    \item[\checkmark] Review cointegration and Kalman filter theory
+    \item[\checkmark] Read academic papers on pairs trading
+    \item[\checkmark] Set up development environment (Python, libraries)
+    \item[\checkmark] Obtain historical price data (minimum 3 years)
+    \item[\checkmark] Document all assumptions and hypotheses
+\end{itemize}
+
+\section{Data Preparation}
+
+\begin{itemize}
+    \item[\checkmark] Validate data for gaps, errors, split/dividend adjustments
+    \item[\checkmark] Align timestamps across assets
+    \item[\checkmark] Create minute-level OHLCV if needed
+    \item[\checkmark] Generate additional features (volume, returns, volatility)
+    \item[\checkmark] Identify data issues (circuit breakers, halts, delisting)
+\end{itemize}
+
+\section{Cointegration Analysis}
+
+\begin{itemize}
+    \item[\checkmark] Test each asset for unit root (ADF, KPSS)
+    \item[\checkmark] For each pair, run Engle-Granger test
+    \item[\checkmark] For systems of 3+ assets, run Johansen test
+    \item[\checkmark] Estimate hedge ratios (OLS, TLS, SVD)
+    \item[\checkmark] Validate on hold-out data (avoid look-ahead bias)
+    \item[\checkmark] Document cointegration results
+\end{itemize}
+
+\section{Feature Engineering}
+
+\begin{itemize}
+    \item[\checkmark] Implement all 200+ features
+    \item[\checkmark] Handle missing values and outliers
+    \item[\checkmark] Normalize/standardize features
+    \item[\checkmark] Remove highly correlated features
+    \item[\checkmark] Perform feature selection (IC, importance)
+    \item[\checkmark] Monitor feature stability across folds
+\end{itemize}
+
+\section{Kalman Filter Implementation}
+
+\begin{itemize}
+    \item[\checkmark] Implement basic Kalman filter
+    \item[\checkmark] Test on synthetic data with known ground truth
+    \item[\checkmark] Implement EKF or UKF for nonlinear case
+    \item[\checkmark] Tune Q and R parameters
+    \item[\checkmark] Validate filter stability
+    \item[\checkmark] Compare with rolling OLS baseline
+\end{itemize}
+
+\section{Machine Learning Models}
+
+\begin{itemize}
+    \item[\checkmark] Implement XGBoost classifier for entry signals
+    \item[\checkmark] Implement LightGBM for speed
+    \item[\checkmark] Implement LSTM/Transformer for sequence modeling
+    \item[\checkmark] Hyperparameter tuning (Bayesian optimization)
+    \item[\checkmark] Cross-validation and out-of-sample testing
+    \item[\checkmark] Feature importance analysis
+    \item[\checkmark] Compare models (ensemble)
+\end{itemize}
+
+\section{Strategy Development}
+
+\begin{itemize}
+    \item[\checkmark] Define entry and exit rules
+    \item[\checkmark] Implement position sizing rules
+    \item[\checkmark] Add stop losses and risk limits
+    \item[\checkmark] Implement rebalancing logic
+    \item[\checkmark] Add transaction cost modeling
+    \item[\checkmark] Create performance monitoring
+\end{itemize}
+
+\section{Backtesting}
+
+\begin{itemize}
+    \item[\checkmark] Implement walk-forward backtesting engine
+    \item[\checkmark] Model bid-ask spreads
+    \item[\checkmark] Model slippage (realistic, adaptive)
+    \item[\checkmark] Model commissions
+    \item[\checkmark] Run full backtest (3+ years of data)
+    \item[\checkmark] Report in-sample and out-of-sample results
+    \item[\checkmark] Statistical significance testing (White's reality check)
+    \item[\checkmark] Analyze trade statistics
+\end{itemize}
+
+\section{Risk Analysis}
+
+\begin{itemize}
+    \item[\checkmark] Compute Sharpe, Sortino, Calmar ratios
+    \item[\checkmark] Analyze maximum drawdown
+    \item[\checkrap] Drawdown duration and recovery
+    \item[\checkmark] Win rate and profit factor
+    \item[\checkmark] Information coefficient analysis
+    \item[\checkmark] Parameter sensitivity analysis
+    \item[\checkmark] Stress testing (crisis scenarios)
+\end{itemize}
+
+\section{Code Quality}
+
+\begin{itemize}
+    \item[\checkmark] Version control (git)
+    \item[\checkmark] Unit tests for core functions
+    \item[\checkmark] Integration tests for full pipeline
+    \item[\checkmark] Code documentation
+    \item[\checkmark] Audit trail and logging
+    \item[\checkmark] Code review by peer
+\end{itemize}
+
+\section{Deployment Preparation}
+
+\begin{itemize}
+    \item[\checkmark] Paper trading for 1+ month
+    \item[\checkmark] Compare paper vs backtest performance
+    \item[\checkmark] Verify execution quality
+    \item[\checkmark] Monitor slippage vs model
+    \item[\checkmark] Check for data feed issues
+    \item[\checkmark] Verify position management
+    \item[\checkmark] Risk management validation
+\end{itemize}
+
+\section{Live Trading}
+
+\begin{itemize}
+    \item[\checkmark] Start with small capital (< 10\% of target)
+    \item[\checkmark] Daily monitoring and reporting
+    \item[\checkmark] Weekly performance review
+    \item[\checkmark] Monthly strategy review
+    \item[\checkmark] Quarterly retraining
+    \item[\checkmark] Feedback loop: live results -> model improvement
+    \item[\checkmark] Keep detailed trading log
+    \item[\checkmark] Be prepared to stop if performance diverges
+\end{itemize}
+
+% ============================================================================
+% APPENDIX: COMPREHENSIVE FEATURE LIST
+% ============================================================================
+\appendix
+\chapter{Comprehensive Feature List (200+)}
+
+\section{Category 1: Spread Statistics (25 features)}
+
+\begin{longtable}{|p{2cm}|p{5cm}|p{5cm}|}
+\hline
+\textbf{\#} & \textbf{Feature Name} & \textbf{Calculation} \\
+\hline
+\endhead
+
+1 & Raw spread & $Z_t = Y_t - \beta_t X_t$ \\
+\hline
+2 & Log spread & $\ln(Y_t / (\beta_t X_t))$ \\
+\hline
+3 & Normalized spread & $(Z_t - \mu_{Z}) / \sigma_Z$ \\
+\hline
+4 & Z-score (1D) & $(Z_t - \text{MA}[1]) / \text{STD}[1]$ \\
+\hline
+5 & Z-score (5D) & $(Z_t - \text{MA}[5]) / \text{STD}[5]$ \\
+\hline
+6 & Z-score (20D) & $(Z_t - \text{MA}[20]) / \text{STD}[20]$ \\
+\hline
+7 & Z-score (60D) & $(Z_t - \text{MA}[60]) / \text{STD}[60]$ \\
+\hline
+8 & Absolute Z-score & $|\text{Z-score}|$ \\
+\hline
+9 & Spread change (1D) & $Z_t - Z_{t-1}$ \\
+\hline
+10 & Spread momentum (5D) & $\sum_{i=1}^5 (Z_{t-i} - Z_{t-i-1})$ \\
+\hline
+11 & Spread velocity & $(Z_t - Z_{t-5}) / 5$ \\
+\hline
+12 & Spread acceleration & $(Z_t - 2Z_{t-1} + Z_{t-2}) / 2$ \\
+\hline
+13 & Distance to mean & $|Z_t - \mu_Z|$ \\
+\hline
+14 & Extreme event flag & $\mathbb{1}[|Z_t| > 2\sigma]$ \\
+\hline
+15 & Extreme event count (5D) & $\sum_{i=0}^4 \mathbb{1}[|Z_{t-i}| > 2\sigma]$ \\
+\hline
+16 & Mean crossover & $\mathbb{1}[(Z_{t-1} - \mu) (Z_t - \mu) < 0]$ \\
+\hline
+17 & Mean crossover count (5D) & $\sum_{i=0}^4$ mean crossovers \\
+\hline
+18 & Quantile position & Percentile of $Z_t$ in recent distribution \\
+\hline
+19 & Tail indicator (upper) & $\mathbb{1}[Z_t > 95\%$ quantile$]$ \\
+\hline
+20 & Tail indicator (lower) & $\mathbb{1}[Z_t < 5\%$ quantile$]$ \\
+\hline
+21 & Reversion indicator & $\mathbb{1}[(Z_t - \mu)$ and $\Delta Z_t$ opposite sign$]$ \\
+\hline
+22 & Spread range (5D) & $\max[5] Z_t - \min[5] Z_t$ \\
+\hline
+23 & Spread range (20D) & $\max[20] Z_t - \min[20] Z_t$ \\
+\hline
+24 & Spread skewness & Skewness of $Z_t$ in recent window \\
+\hline
+25 & Spread kurtosis & Excess kurtosis of $Z_t$ in recent window \\
+\hline
+\end{longtable}
+
+\section{Category 2: Cointegration Features (15 features)}
+
+\begin{longtable}{|p{2cm}|p{5cm}|p{5cm}|}
+\hline
+1 & EG p-value (rolling) & Engle-Granger test on $[t-63, t]$ \\
+\hline
+2 & EG p-value trend & Change in EG p-value over 10 days \\
+\hline
+3 & Johansen trace stat & Johansen test trace statistic \\
+\hline
+4 & Johansen max-eig stat & Johansen max-eigenvalue statistic \\
+\hline
+5 & Beta (OLS) & OLS estimate of $\beta$ on $[t-60, t]$ \\
+\hline
+6 & Beta (TLS) & Total Least Squares estimate of $\beta$ \\
+\hline
+7 & Beta stability & Rolling std of $\beta$ over past 20 days \\
+\hline
+8 & ECM coefficient & Speed of adjustment $\alpha$ in VECM \\
+\hline
+9 & ECM t-stat & t-statistic of $\alpha$ \\
+\hline
+10 & Half-life & Mean reversion half-life from AR(1) \\
+\hline
+11 & Half-life quintile & Percentile rank of half-life (short/long) \\
+\hline
+12 & Days since mean cross & Days since last crossing of equilibrium \\
+\hline
+13 & Time to mean (OU) & Expected time to mean from OU model \\
+\hline
+14 & Mean reversion score & Composite score of cointegration strength \\
+\hline
+15 & Cointegration alert flag & $\mathbb{1}[\text{p-value} > 0.10]$ \\
+\hline
+\end{longtable}
+
+% ... continue with all features...
+
+\chapter{Recommended Technology Stack}
+
+\section{Programming Language}
+
+\textbf{Primary}: Python 3.9+
+\begin{itemize}
+    \item Mature ecosystem for quantitative finance
+    \item Fast prototyping
+    \item Extensive libraries
+\end{itemize}
+
+\textbf{Performance-Critical}: C++/Rust
+\begin{itemize}
+    \item Backtesting engine
+    \item Real-time filtering
+    \item Order execution
+\end{itemize}
+
+\section{Data Management}
+
+\begin{itemize}
+    \item \textbf{Time Series Database}: InfluxDB or TimescaleDB (real-time data)
+    \item \textbf{Storage Format}: Parquet (columnar, compressed)
+    \item \textbf{OHLCV Data}: Pandas DataFrames or Polars (faster)
+    \item \textbf{Feature Store}: Tecton or Feast (manage 200+ features)
+\end{itemize}
+
+\section{Libraries and Frameworks}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Purpose} & \textbf{Library} & \textbf{Alternative} \\
+\hline
+Data manipulation & Pandas, Polars & Dask (distributed) \\
+\hline
+Numerical computing & NumPy, SciPy & JAX (autodiff) \\
+\hline
+Time series & statsmodels & sktime \\
+\hline
+Machine learning & XGBoost, LightGBM & CatBoost \\
+\hline
+Deep learning & TensorFlow, PyTorch & JAX, Flax \\
+\hline
+Backtesting & Backtrader, Zipline & VectorBT \\
+\hline
+Risk management & PortfolioLab & cvxpy \\
+\hline
+Visualization & Matplotlib, Seaborn & Plotly, Altair \\
+\hline
+\end{tabular}
+\caption{Recommended Libraries}
+\end{table}
+
+\section{Infrastructure}
+
+\begin{itemize}
+    \item \textbf{Development}: Docker containers for reproducibility
+    \item \textbf{Backtesting}: Cloud compute (AWS, GCP, Azure)
+    \item \textbf{Deployment}: Kubernetes for scalability
+    \item \textbf{Monitoring}: Prometheus + Grafana (metrics)
+    \item \textbf{Logging}: ELK stack (Elasticsearch, Logstash, Kibana)
+    \item \textbf{Version Control}: GitHub/GitLab
+    \item \textbf{CI/CD}: GitHub Actions or Jenkins
+\end{itemize}
+
+\section{Broker Integration}
+
+\begin{itemize}
+    \item \textbf{Paper Trading}: Interactive Brokers, Alpaca, TD Ameritrade
+    \item \textbf{Live Trading}: Interactive Brokers, Alpaca (stocks/options)
+    \item \textbf{Crypto}: Kraken, Binance, Deribit APIs
+    \item \textbf{Implementation}: ccxt (crypto), yfinance/alpaca (stocks)
+\end{itemize}
+
+\end{document}

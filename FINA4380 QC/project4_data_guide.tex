@@ -1,0 +1,2440 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usepackage{multirow}
+\usepackage{array}
+
+% Configuration
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\thepage}
+\lhead{Project 4: Pairs Trading Data Guide}
+\cfoot{}
+
+% Colors
+\definecolor{darkblue}{rgb}{0,0,0.5}
+\definecolor{lightgray}{rgb}{0.95,0.95,0.95}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Code listing style
+\lstset{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegray},
+    keywordstyle=\color{codepurple},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codegreen},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\title{\textbf{Project 4: Kalman Filter + Statistical Arbitrage Pairs Trading}\\
+\Large Data Requirements, Providers, and Implementation Guide}
+\author{PhD-Level Quantitative Finance Research}
+\date{2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This comprehensive guide addresses the critical question: \textit{What data do I need, where do I get it, and what's the best budget allocation?} for implementing a statistical arbitrage pairs trading system with Kalman filter-based dynamic hedging. We cover data requirements, compare 20+ data providers, provide detailed implementation code, and recommend optimal data plans for three budget tiers. The document includes practical API examples, storage architecture, quality checks, and a complete roadmap to deploy a production-ready system.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introduction: What Data You Need and Why}
+
+\subsection{The Data Pyramid for Pairs Trading}
+
+Statistical arbitrage pairs trading requires a fundamentally different data architecture than directional trading. While directional traders optimize for market microstructure and high-frequency signals, pairs traders need:
+
+\begin{enumerate}
+    \item \textbf{Long history} for identifying cointegration relationships (minimum 3--5 years)
+    \item \textbf{Synchronized pricing} across multiple assets to avoid look-ahead bias
+    \item \textbf{Cost data} (bid-ask spreads, commissions) for realistic P\&L estimation
+    \item \textbf{Corporate actions} (dividends, splits) to ensure time-series continuity
+    \item \textbf{Moderate frequency} (daily or intraday) to balance signal quality vs. transaction costs
+\end{enumerate}
+
+\subsection{Data Quality: The Silent Killer of Backtests}
+
+Poor data quality destroys strategy performance. Common issues include:
+
+\begin{tcolorbox}[colback=yellow!10, colframe=orange, title=Critical Data Quality Issues]
+\begin{itemize}
+    \item \textbf{Survivorship bias:} Only including companies that survived to today
+    \item \textbf{Look-ahead bias:} Using data not available at trade decision time
+    \item \textbf{Stale prices:} Gaps in trading data (delisted stocks, crypto exchange failures)
+    \item \textbf{Corporate actions:} Unaccounted dividends, splits, reverse splits
+    \item \textbf{Bid-ask bounce:} Not accounting for spread costs in backtests
+    \item \textbf{Liquidity bias:} Assuming you can trade at midprice on thinly traded pairs
+    \item \textbf{Timezone issues:} Different close times across global markets
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Frequency Considerations}
+
+\begin{table}[h]
+\centering
+\caption{Data Frequency Trade-offs for Pairs Trading}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Frequency} & \textbf{History Req'd} & \textbf{Signal Quality} & \textbf{Costs} & \textbf{Best For} \\
+\midrule
+Tick & 6--12 months & Excellent & Very High & HFT, exchanges \\
+Minute & 1--2 years & Good & High & Crypto, futures \\
+5-min & 2--3 years & Good & Moderate & Intraday pairs \\
+Hourly & 3--5 years & Decent & Low & Crypto pairs \\
+Daily & 5--10 years & Fair & Very Low & Equity pairs \\
+Weekly & 10+ years & Poor & Negligible & Mean reversion only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Recommendation for this project:} Use \textbf{daily data} for equity pairs, \textbf{hourly} for crypto, and \textbf{minute} for high-frequency extensions.
+
+\section{Asset Universe: What to Trade}
+
+\subsection{US Equities: The Classical Choice}
+
+\subsubsection{What Makes Equities Ideal for Pairs Trading}
+
+Equities dominate pairs trading for several reasons:
+
+\begin{tcolorbox}[colback=blue!5, colframe=darkblue, title=Why Equities Dominate Pairs Trading]
+\begin{itemize}
+    \item \textbf{Deep liquidity:} S\&P 500 stocks average millions of shares/day
+    \item \textbf{Long history:} 30+ years of data readily available
+    \item \textbf{Fundamental drivers:} Sectors, industries create natural pairs
+    \item \textbf{Low costs:} Commissions now $\sim$\$0 at many brokers
+    \item \textbf{Extensive analytics:} Cointegration relationships well-documented
+    \item \textbf{Earnings catalysts:} Create mean-reversion opportunities
+\end{itemize}
+\end{tcolorbox}
+
+\subsubsection{Equity Pair Categories}
+
+\textbf{Sector peers:} Apple (AAPL) vs. Microsoft (MSFT) in technology. These frequently cointegrate due to similar growth drivers.
+
+\textbf{Competitor pairs:} Coca-Cola (KO) vs. PepsiCo (PEP). Beverage makers move together except when one has company-specific news.
+
+\textbf{Supply chain pairs:} Chip manufacturers (NVDA, AMD) vs. their customers (Intel). Exhibit mean reversion around earnings.
+
+\textbf{ETF pairs:} Financial Select Sector SPDR (XLF) vs. S\&P 500 (SPY). Different risk profiles create opportunities.
+
+\subsection{Commodities: Futures and ETFs}
+
+\subsubsection{Why Commodities Are Attractive}
+
+\begin{itemize}
+    \item \textbf{Natural relationships:} Crude oil $\leftrightarrow$ Energy stocks, Gold $\leftrightarrow$ Mining stocks
+    \item \textbf{Futures contracts:} Standardized, deep liquidity, low costs
+    \item \textbf{Roll considerations:} Creates tradeable mispricing (contango/backwardation)
+    \item \textbf{24-hour trading:} Global commodity markets operate continuously
+\end{itemize}
+
+\subsubsection{Key Commodity Pairs}
+
+\begin{table}[h]
+\centering
+\caption{Attractive Commodity Pairs for Statistical Arbitrage}
+\begin{tabular}{lll}
+\toprule
+\textbf{Pair} & \textbf{Drivers} & \textbf{Data Complexity} \\
+\midrule
+WTI Crude / Brent & Geographic spread, transport costs & Moderate \\
+Natural Gas / Heating Oil & Energy substitution & High (seasonal) \\
+Gold / Mining ETFs (GLD/GDX) & Commodity vs. equity exposure & Low \\
+Copper / US Dollar & Risk-on/risk-off dynamics & Moderate \\
+Corn / Soybeans & Agricultural inputs & Very High (crop reports) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cryptocurrencies: The New Frontier}
+
+\subsubsection{Advantages for Pairs Trading}
+
+\begin{tcolorbox}[colback=purple!5, colframe=purple!50, title=Crypto-Specific Advantages]
+\begin{itemize}
+    \item \textbf{24/7 trading:} No gaps, continuous data streams
+    \item \textbf{High frequency data:} Second-level granularity freely available
+    \item \textbf{Low costs:} Taker fees 0.05\%--0.1\%, no short restrictions
+    \item \textbf{On-chain data:} Unique signals (whale movements, exchange flows)
+    \item \textbf{Emerging cointegration:} New pairs emerging constantly
+    \item \textbf{Derivatives liquidity:} Futures, perpetuals, options increasingly deep
+\end{itemize}
+\end{tcolorbox}
+
+\subsubsection{Recommended Crypto Pairs}
+
+\begin{table}[h]
+\centering
+\caption{High-Quality Crypto Pairs for Statistical Arbitrage}
+\begin{tabular}{lll}
+\toprule
+\textbf{Pair} & \textbf{Correlation Profile} & \textbf{Pair Type} \\
+\midrule
+BTC/ETH & High (0.8--0.9) & Major cryptos \\
+ETH/ETC & Very High (0.95+) & Layer 1 variants \\
+Binance Coin / Ethereum & High (0.85) & Large cap \\
+Solana / Avalanche & Very High (0.9+) & Competing L1s \\
+Altcoin index / BTC & Medium (0.5--0.7) & Systematic \\
+Perpetual / Spot BTC & Variable & Arbitrage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Forex Pairs: Currency Relationships}
+
+\begin{itemize}
+    \item \textbf{Major pairs:} EUR/USD, GBP/USD move together (0.7+ correlation)
+    \item \textbf{Commodity currencies:} AUD/USD, CAD/USD cointegrate with commodity indices
+    \item \textbf{Carry relationships:} Interest rate differentials create predictable spreads
+    \item \textbf{Data:} Most free data is daily; intraday requires paid sources
+\end{itemize}
+
+\subsection{Fixed Income: Bonds and Credit}
+
+\begin{itemize}
+    \item \textbf{Treasury curve:} Different maturities (2Y/10Y spread) exhibit mean reversion
+    \item \textbf{Credit spreads:} Investment grade vs. high yield spreads are tradeable
+    \item \textbf{Data challenges:} Bond markets less liquid, higher bid-ask spreads
+    \item \textbf{Not recommended:} For this introductory project, focus on equities/crypto
+\end{itemize}
+
+\subsection{Asset Class Comparison: Which Is Best for Pairs Trading?}
+
+\begin{table}[h!]
+\centering
+\caption{Comprehensive Asset Class Comparison for Pairs Trading}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Attribute} & \textbf{Equities} & \textbf{Commodities} & \textbf{Crypto} & \textbf{Forex} & \textbf{Bonds} \\
+\midrule
+\textbf{Liquidity} & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark \\
+\textbf{Data Availability} & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark \\
+\textbf{Free Data Quality} & \checkmark\checkmark & \checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark \\
+\textbf{Cointegration Strength} & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark \\
+\textbf{Low Transaction Costs} & \checkmark\checkmark\checkmark & \checkmark & \checkmark\checkmark & \checkmark\checkmark & \checkmark \\
+\textbf{Historical Data Length} & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark\checkmark \\
+\textbf{Easy Implementation} & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark & \checkmark \\
+\midrule
+\textbf{OVERALL RANKING} & \textbf{1st} & \textbf{3rd} & \textbf{2nd} & \textbf{4th} & \textbf{5th} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Verdict:} For a first pairs trading project, \textbf{US equities} (specifically S\&P 500 stocks and sector ETFs) offer the best combination of data availability, liquidity, cointegration strength, and analytical rigor. Crypto is excellent for high-frequency extensions. Commodities are good for diversification but introduce complexity.
+
+\section{Essential Data Types}
+
+\subsection{1. OHLCV Price Data (The Foundation)}
+
+\subsubsection{What You Need}
+
+\begin{itemize}
+    \item \textbf{Open:} First traded price of the period
+    \item \textbf{High:} Maximum price in the period
+    \item \textbf{Low:} Minimum price in the period
+    \item \textbf{Close:} Final price of the period (used for most analyses)
+    \item \textbf{Volume:} Shares/contracts/coins traded in the period
+    \item \textbf{Adjusted Close:} Close price adjusted for corporate actions
+\end{itemize}
+
+\subsubsection{Minimum History Requirements}
+
+\begin{table}[h]
+\centering
+\caption{Minimum Historical Data Length by Use Case}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Use Case} & \textbf{Minimum History} & \textbf{Recommended} \\
+\midrule
+Cointegration testing & 2 years & 5+ years \\
+Kalman filter initialization & 1 year & 2+ years \\
+Backtesting & 2 years & 5+ years \\
+Out-of-sample testing & 6 months & 1+ year \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{2. Fundamental Data (For Context)}
+
+\begin{table}[h]
+\centering
+\caption{Fundamental Data Needs for Equity Pairs}
+\begin{tabular}{lll}
+\toprule
+\textbf{Data Type} & \textbf{Frequency} & \textbf{Use} \\
+\midrule
+Earnings per share (EPS) & Quarterly & Valuation pairs \\
+Price-to-earnings (P/E) & Daily (derived) & Relative value \\
+Dividend yields & Quarterly & Total return calc \\
+Debt/equity ratio & Quarterly & Risk assessment \\
+Revenue growth & Quarterly & Fundamental similarity \\
+Industry classification & Quarterly & Sector pairing \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{3. Derivatives Data}
+
+\begin{itemize}
+    \item \textbf{Options implied volatility (IV):} For hedge ratios in volatile markets
+    \item \textbf{Futures basis (spot - futures):} Reveals mispricing in commodity pairs
+    \item \textbf{Options spreads:} To estimate market expectations and convexity
+    \item \textbf{Funding rates (crypto):} Perpetual futures funding reveals leverage positioning
+\end{itemize}
+
+\subsection{4. Order Book and Microstructure Data}
+
+For daily/hourly pairs trading, full order books are optional. However:
+
+\begin{itemize}
+    \item \textbf{Best bid-ask spread:} Critical for P\&L estimation
+    \item \textbf{Depth at touch:} Shows execution difficulty
+    \item \textbf{Trade times:} For synchronization across asset pairs
+    \item \textbf{Trade sizes:} To understand execution impact
+\end{itemize}
+
+\subsection{5. Corporate Actions and Dividends}
+
+\begin{tcolorbox}[colback=red!5, colframe=red!50, title=Critical: Corporate Actions Impact]
+Ignoring dividends and splits destroys backtests. For equity pairs:
+\begin{itemize}
+    \item \textbf{Dividend yields:} Average S\&P 500 dividend is 1.5--2.5\% annually
+    \item \textbf{Stock splits:} Change interpretation of prices (Amazon 20-for-1 split June 2022)
+    \item \textbf{Reverse splits:} Indicate financial stress
+    \item \textbf{Mergers/acquisitions:} Fundamentally break cointegration relationships
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{6. Macroeconomic Data}
+
+\begin{table}[h]
+\centering
+\caption{Key Macro Data for Regime Context}
+\begin{tabular}{lll}
+\toprule
+\textbf{Indicator} & \textbf{Source} & \textbf{Use in Pairs Trading} \\
+\midrule
+Fed Funds Rate & FRED & Regime identification \\
+Unemployment Rate & BLS & Economic cycle phase \\
+CPI Inflation & BLS & Monetary policy expectations \\
+VIX (Volatility Index) & CBOE & Risk-off detection \\
+Credit spreads & FRED & Financial stress indicator \\
+Term spread (10Y--2Y) & FRED & Recession indicator \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{7. Sentiment Data}
+
+\begin{itemize}
+    \item \textbf{News sentiment:} Market reaction to announcements
+    \item \textbf{Social media:} Reddit, Twitter discussions (especially for crypto)
+    \item \textbf{Fear \& Greed Index:} Aggregate sentiment indicator
+    \item \textbf{Short interest:} Indicates positioning and potential squeezes
+\end{itemize}
+
+\subsection{8. On-Chain Data (Crypto-Specific)}
+
+For cryptocurrency pairs:
+
+\begin{itemize}
+    \item \textbf{Exchange inflows/outflows:} Whale movements, HODL behavior
+    \item \textbf{Active addresses:} Network adoption and activity
+    \item \textbf{Transaction volume:} On-chain economic activity
+    \item \textbf{Mining metrics:} Hash rate, miner revenue
+    \item \textbf{Staking metrics:} Proof-of-stake participation
+\end{itemize}
+
+\section{Free Data Providers: Comprehensive Directory}
+
+\subsection{1. Yahoo Finance (via yfinance Python library)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=Yahoo Finance: Free Access to Global Markets]
+\begin{itemize}
+    \item \textbf{Asset coverage:} 100,000+ stocks, ETFs, mutual funds, forex, crypto
+    \item \textbf{Data frequency:} Daily, intraday (minute-level via premium)
+    \item \textbf{History available:} 20+ years for most equities
+    \item \textbf{Adjusted Close:} Automatically handles splits, dividends
+    \item \textbf{API:} RESTful, simple, no authentication required
+    \item \textbf{Rate limits:} Essentially unlimited for personal use
+    \item \textbf{Quality:} Good for backtesting, generally reliable
+    \item \textbf{Python library:} \texttt{yfinance} (pip install yfinance)
+    \item \textbf{Cost:} \textbf{\$0}
+\end{itemize}
+\end{tcolorbox}
+
+\subsubsection{Quick Start Code}
+
+\begin{lstlisting}[language=Python, caption=Yahoo Finance Data Retrieval]
+import yfinance as yf
+import pandas as pd
+
+# Download daily OHLCV for a pair
+aapl = yf.download('AAPL', start='2019-01-01', end='2024-01-01')
+msft = yf.download('MSFT', start='2019-01-01', end='2024-01-01')
+
+# Download adjusted close prices for multiple tickers
+tickers = ['AAPL', 'MSFT', 'GOOGL', 'AMZN']
+data = yf.download(tickers, start='2019-01-01')['Adj Close']
+
+# Access OHLCV separately
+print(aapl[['Open', 'High', 'Low', 'Close', 'Volume']].head())
+
+# Download crypto
+btc = yf.download('BTC-USD', start='2020-01-01')
+eth = yf.download('ETH-USD', start='2020-01-01')
+\end{lstlisting}
+
+\textbf{Advantages:} Free, simple, no API key, good coverage, automatic adjustments.
+
+\textbf{Disadvantages:} Occasional data glitches, limited to daily for free tier, no order book data.
+
+\subsection{2. Alpha Vantage}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=Alpha Vantage: Technical Data with Free Tier]
+\begin{itemize}
+    \item \textbf{Asset coverage:} Stocks, ETFs, forex, crypto
+    \item \textbf{Data frequency:} 1-min, 5-min, 15-min, 30-min, 60-min, daily, weekly, monthly
+    \item \textbf{History:} 20+ years daily, ~1 month intraday
+    \item \textbf{API:} RESTful with API key (free key available)
+    \item \textbf{Rate limits:} 5 calls/min free, 500 calls/min paid
+    \item \textbf{Quality:} Good for technical analysis
+    \item \textbf{Python library:} pandas-datareader, direct HTTP requests
+    \item \textbf{Cost:} Free tier, \$20--\$600/month for premium
+\end{itemize}
+\end{tcolorbox}
+
+\begin{lstlisting}[language=Python, caption=Alpha Vantage Data Retrieval]
+import requests
+import pandas as pd
+
+api_key = 'YOUR_API_KEY'  # Get free from alphavantage.co
+symbol = 'AAPL'
+function = 'TIME_SERIES_DAILY_ADJUSTED'
+
+url = f'https://www.alphavantage.co/query?function={function}&symbol={symbol}&apikey={api_key}'
+response = requests.get(url)
+data = response.json()
+
+# Extract time series
+time_series = data['Time Series (Daily)']
+df = pd.DataFrame.from_dict(time_series, orient='index')
+df.index = pd.to_datetime(df.index)
+df = df.sort_index()
+print(df.head())
+\end{lstlisting}
+
+\subsection{3. FRED (Federal Reserve Economic Data)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=FRED: Macroeconomic Data Goldmine]
+\begin{itemize}
+    \item \textbf{Data coverage:} 500,000+ US and global economic series
+    \item \textbf{Sources:} Federal Reserve, BLS, Census Bureau, US Treasury
+    \item \textbf{Frequency:} Monthly, quarterly, annual, daily
+    \item \textbf{History:} Decades of data
+    \item \textbf{API:} RESTful with free API key (fredapi in Python)
+    \item \textbf{Quality:} Official government data, extremely reliable
+    \item \textbf{Cost:} \textbf{\$0} completely free
+\end{itemize}
+\end{tcolorbox}
+
+\begin{lstlisting}[language=Python, caption=FRED Economic Data]
+import fredapi
+import pandas as pd
+
+fred = fredapi.Fred(api_key='YOUR_FRED_API_KEY')
+
+# Get Fed Funds Rate
+fed_rate = fred.get_series('FEDFUNDS')
+
+# Get unemployment rate
+unemployment = fred.get_series('UNRATE')
+
+# Get CPI inflation
+cpi = fred.get_series('CPIAUCSL')
+
+# Combine into dataframe
+macro_data = pd.concat([fed_rate, unemployment, cpi], axis=1)
+macro_data.columns = ['Fed Funds', 'Unemployment', 'CPI']
+print(macro_data.tail())
+\end{lstlisting}
+
+\subsection{4. Binance API (Crypto OHLCV and Derivatives)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=Binance: Best Crypto Data Freely Available]
+\begin{itemize}
+    \item \textbf{Asset coverage:} 2000+ cryptocurrencies and pairs
+    \item \textbf{Data frequency:} Tick, 1-min, 5-min, 15-min, 30-min, hourly, daily, weekly, monthly
+    \item \textbf{History:} 5+ years for major pairs
+    \item \textbf{Order book:} Real-time depth available
+    \item \textbf{Funding rates:} Perpetual futures funding (unique to crypto)
+    \item \textbf{Rate limits:} 1200 requests/min (very generous)
+    \item \textbf{Quality:} Excellent, deepest crypto liquidity
+    \item \textbf{Python library:} python-binance
+    \item \textbf{Cost:} \textbf{\$0}
+\end{itemize}
+\end{tcolorbox}
+
+\begin{lstlisting}[language=Python, caption=Binance Crypto Data]
+from binance.client import Client
+import pandas as pd
+
+# No authentication needed for public data
+client = Client()
+
+# Get historical klines (OHLCV)
+klines = client.get_historical_klines(
+    'BTCUSDT',
+    Client.KLINE_INTERVAL_1DAY,
+    '1 Jan 2020'
+)
+
+# Convert to DataFrame
+df = pd.DataFrame(klines, columns=[
+    'time', 'open', 'high', 'low', 'close', 'volume',
+    'close_time', 'quote_asset_volume', 'trades',
+    'taker_buy_base', 'taker_buy_quote', 'ignore'
+])
+df['time'] = pd.to_datetime(df['time'], unit='ms')
+df = df[['time', 'open', 'high', 'low', 'close', 'volume']]
+df[['open', 'high', 'low', 'close', 'volume']] = \
+    df[['open', 'high', 'low', 'close', 'volume']].astype(float)
+print(df.head())
+
+# Get order book depth
+depth = client.get_order_book(symbol='BTCUSDT', limit=20)
+bids = pd.DataFrame(depth['bids'], columns=['price', 'quantity'])
+asks = pd.DataFrame(depth['asks'], columns=['price', 'quantity'])
+
+# Get funding rates (perpetual futures)
+funding = client.futures_funding_rate(symbol='BTCUSDT', limit=30)
+funding_df = pd.DataFrame(funding)
+\end{lstlisting}
+
+\subsection{5. CoinGecko API (Comprehensive Crypto Data)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=CoinGecko: Most Comprehensive Free Crypto API]
+\begin{itemize}
+    \item \textbf{Asset coverage:} 10,000+ cryptocurrencies
+    \item \textbf{Data:} Prices, market cap, volume, derivatives, on-chain metrics
+    \item \textbf{History:} 365 days historical price data (free tier)
+    \item \textbf{Rate limits:} 10--50 calls/min depending on endpoint
+    \item \textbf{No authentication:} Free API, no API key required
+    \item \textbf{Quality:} Very good, aggregated from multiple sources
+    \item \textbf{Python library:} pycoingecko
+    \item \textbf{Cost:} \textbf{\$0}
+\end{itemize}
+\end{tcolorbox}
+
+\begin{lstlisting}[language=Python, caption=CoinGecko Crypto Data]
+from pycoingecko import CoinGecko
+import pandas as pd
+
+cg = CoinGecko()
+
+# Get current market data for multiple coins
+data = cg.get_price(
+    ids=['bitcoin', 'ethereum', 'solana'],
+    vs_currencies='usd',
+    include_market_cap=True,
+    include_24hr_vol=True
+)
+
+# Get historical price (365 days max for free tier)
+btc_history = cg.get_coin_market_chart_by_id(
+    id='bitcoin',
+    vs_currency='usd',
+    days='365'
+)
+
+prices = pd.DataFrame(btc_history['prices'], columns=['timestamp', 'price'])
+prices['timestamp'] = pd.to_datetime(prices['timestamp'], unit='ms')
+print(prices.head())
+
+# Get market data across many coins
+market_data = cg.get_coins_markets(
+    vs_currency='usd',
+    order='market_cap_desc',
+    per_page=250,
+    sparkline=True
+)
+
+market_df = pd.DataFrame(market_data)
+print(market_df[['name', 'symbol', 'current_price', 'market_cap', 'total_volume']].head())
+\end{lstlisting}
+
+\subsection{6. Quandl/Nasdaq Data Link (Free Tier)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=Quandl: Aggregated Financial and Alternative Data]
+\begin{itemize}
+    \item \textbf{Data:} Stock prices, commodities, crypto, macroeconomic, alternative data
+    \item \textbf{Free datasets:} Limited but high quality (FRED data, crypto OHLCV)
+    \item \textbf{Paid datasets:} Extensive coverage (subscription-based)
+    \item \textbf{Python library:} quandl
+    \item \textbf{Cost:} Free tier available, premium datasets start at \$10/month
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{7. IEX Cloud (Free Tier Available)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=IEX Cloud: Professional-Grade Equity Data]
+\begin{itemize}
+    \item \textbf{Coverage:} US stocks, ETFs, options
+    \item \textbf{Data:} OHLCV, fundamentals, news, options chains
+    \item \textbf{Free tier:} Limited but sufficient for research
+    \item \textbf{Rate limits:} 100 messages/second on free tier
+    \item \textbf{Quality:} Professional-grade, used by institutions
+    \item \textbf{Python library:} Direct HTTP requests or pyEX
+    \item \textbf{Cost:} Free tier, \$9--\$350/month for paid
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{8. Polygon.io (Free Tier)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=Polygon.io: Comprehensive Market Data]
+\begin{itemize}
+    \item \textbf{Coverage:} US stocks, forex, crypto
+    \item \textbf{Data:} Tick data, aggregate bars, quotes, options chains
+    \item \textbf{Frequency:} 1-min to daily bars, tick-level data
+    \item \textbf{Free tier:} Good coverage but rate-limited
+    \item \textbf{Python library:} polygon-api-client
+    \item \textbf{Cost:} Free tier, \$29--\$999/month premium
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{9. Tiingo (Free Tier for Equities)}
+
+\begin{itemize}
+    \item \textbf{Coverage:} US stocks, crypto
+    \item \textbf{Data:} OHLCV, intraday, fundamentals
+    \item \textbf{Free tier:} Daily data for stocks, limited crypto
+    \item \textbf{Cost:} Free, \$99--\$299/month premium
+\end{itemize}
+
+\subsection{10. CCXT Library (Unified Crypto Exchange API)}
+
+\begin{tcolorbox}[colback=blue!5, colframe=darkblue, title=CCXT: Unified Crypto Exchange Interface]
+\begin{itemize}
+    \item \textbf{Exchanges:} 100+ exchanges (Binance, Coinbase, Kraken, etc.)
+    \item \textbf{Unified API:} Same code works across different exchanges
+    \item \textbf{Data:} OHLCV, order books, trades, funding rates
+    \item \textbf{Real-time:} Websocket support available
+    \item \textbf{Python library:} ccxt (pip install ccxt)
+    \item \textbf{Cost:} \textbf{\$0} open-source
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption=CCXT Unified Crypto Data]
+import ccxt
+import pandas as pd
+
+# Initialize Binance exchange
+binance = ccxt.binance()
+
+# Get OHLCV data
+ohlcv = binance.fetch_ohlcv('BTC/USDT', '1d', limit=500)
+df = pd.DataFrame(
+    ohlcv,
+    columns=['timestamp', 'open', 'high', 'low', 'close', 'volume']
+)
+df['timestamp'] = pd.to_datetime(df['timestamp'], unit='ms')
+print(df.head())
+
+# Switch to different exchange (e.g., Coinbase)
+coinbase = ccxt.coinbase()
+eth_data = coinbase.fetch_ohlcv('ETH/USD', '1h', limit=168)
+
+# Get order book
+orderbook = binance.fetch_order_book('BTC/USDT')
+print('Best bid:', orderbook['bids'][0][0])  # Highest buy price
+print('Best ask:', orderbook['asks'][0][0])  # Lowest sell price
+\end{lstlisting}
+
+\subsection{11. Alternative.me (Sentiment Data)}
+
+\begin{itemize}
+    \item \textbf{Data:} Crypto Fear \& Greed Index
+    \item \textbf{API:} Simple JSON endpoint
+    \item \textbf{Coverage:} Daily updated sentiment score (0--100)
+    \item \textbf{Cost:} \textbf{\$0}
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption=Fear and Greed Index]
+import requests
+import pandas as pd
+
+url = 'https://api.alternative.me/fng/'
+response = requests.get(url)
+data = response.json()['data']
+
+fear_greed = pd.DataFrame([
+    {
+        'date': d['timestamp'],
+        'value': d['value'],
+        'classification': d['value_classification']
+    }
+    for d in data[:30]
+])
+print(fear_greed.head())
+\end{lstlisting}
+
+\subsection{12. SEC EDGAR (Fundamental Filings)}
+
+\begin{itemize}
+    \item \textbf{Data:} 10-K, 10-Q, 8-K filings from all public companies
+    \item \textbf{Coverage:} Complete historical record
+    \item \textbf{Python library:} sec-edgar (pip install sec-edgar)
+    \item \textbf{Cost:} \textbf{\$0}
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption=SEC EDGAR Access]
+from sec_edgar.Company import Company
+
+# Search for Apple filings
+apple = Company('AAPL', owner_excludes=['10-K/A', '10-Q/A'])
+apple.populate_ciks()
+
+# Get recent 10-K filings
+filings_10k = apple.get_all_filings(filing_type='10-K')
+\end{lstlisting}
+
+\subsection{13. Stooq.com (Historical Data Download)}
+
+\begin{itemize}
+    \item \textbf{Coverage:} Global stocks, indices, commodities, forex
+    \item \textbf{Format:} CSV download (no API)
+    \item \textbf{History:} 20+ years for most instruments
+    \item \textbf{Cost:} \textbf{\$0}
+\end{itemize}
+
+\subsection{14. OpenBB (Unified Platform)}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=OpenBB: Open-Source Finance Platform]
+\begin{itemize}
+    \item \textbf{Coverage:} Equities, crypto, forex, commodities, macroeconomic
+    \item \textbf{Backend integration:} Connects to 20+ data providers
+    \item \textbf{Python SDK:} Unified interface across sources
+    \item \textbf{Cost:} \textbf{\$0} open-source (with premium cloud version)
+    \item \textbf{Advantage:} One library to replace many
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption=OpenBB Unified Data Access]
+from openbb import obb
+
+# Get stock data
+aapl_data = obb.equity.price.historical(
+    symbol='AAPL',
+    start_date='2020-01-01',
+    end_date='2024-01-01',
+    provider='yfinance'
+)
+
+# Get crypto data
+btc_data = obb.crypto.price.historical(
+    symbol='BTC',
+    start_date='2020-01-01',
+    provider='yfinance'
+)
+
+# Get macroeconomic data
+inflation = obb.macroeconomics.inflation(
+    provider='fred'
+)
+\end{lstlisting}
+
+\end{tcolorbox}
+
+
+\subsection{15. Glassnode (On-Chain Crypto Data, Free Tier)}
+
+\begin{itemize}
+    \item \textbf{Data:} On-chain metrics for major cryptocurrencies
+    \item \textbf{Metrics:} Exchange inflows/outflows, HODL analysis, transaction volume
+    \item \textbf{Free tier:} Some metrics available with registration
+    \item \textbf{Cost:} Free tier, premium plans \$99+/month
+\end{itemize}
+
+\section{Paid Data Providers (For Reference and Scaling)}
+
+This section covers professional-grade paid services for when free tiers are insufficient.
+
+\subsection{Bloomberg Terminal}
+
+\begin{table}[h]
+\centering
+\caption{Bloomberg Terminal: Industry Standard}
+\begin{tabular}{ll}
+\toprule
+\textbf{Feature} & \textbf{Details} \\
+\midrule
+Coverage & All asset classes, real-time data \\
+History & Full 30+ years \\
+Cost & \$25,000--\$35,000/year per seat \\
+Typical User & Institutional fund managers \\
+Alternatives & Too expensive for retail \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Refinitiv/LSEG (formerly Reuters)}
+
+\begin{itemize}
+    \item \textbf{Coverage:} Global markets, real-time, derivatives
+    \item \textbf{Cost:} \$15,000--\$50,000/year
+    \item \textbf{Users:} Institutional-only
+\end{itemize}
+
+\subsection{FactSet}
+
+\begin{itemize}
+    \item \textbf{Coverage:} Equities, fundamentals, alternative data
+    \item \textbf{Cost:} \$10,000--\$40,000/year
+    \item \textbf{Strength:} Excellent for fundamental analysis
+\end{itemize}
+
+\subsection{Interactive Brokers (IBKRDataFeed)}
+
+\begin{itemize}
+    \item \textbf{Coverage:} Stocks, options, futures, forex, crypto
+    \item \textbf{Cost:} \$45/month for live data
+    \item \textbf{Advantage:} Direct connection for trading + data
+\end{itemize}
+
+\subsection{Alpaca Markets (Real-Time Stock Data)}
+
+\begin{itemize}
+    \item \textbf{Coverage:} US stocks, ETFs
+    \item \textbf{Cost:} Free real-time data for Alpaca account holders
+    \item \textbf{Advantage:} Unified trading + data API
+\end{itemize}
+
+\subsection{Crypto-Specific Paid Providers}
+
+\textbf{Kaiko:} Professional crypto market data, \$500+/month.
+
+\textbf{Santiment:} On-chain and social sentiment metrics, \$99--\$999/month.
+
+\textbf{Coinglass:} Derivatives data, liquidations, long/short ratios, free tier available.
+
+\section{Comprehensive Provider Comparison Matrix}
+
+\begin{longtable}{|p{1.5cm}|p{1.2cm}|p{1.2cm}|p{1.2cm}|p{1.5cm}|p{1.2cm}|p{1cm}|p{1.5cm}|}
+\caption{Data Provider Comprehensive Comparison} \\
+\hline
+\textbf{Provider} & \textbf{Assets} & \textbf{Freq.} & \textbf{History} & \textbf{API Limit} & \textbf{Cost} & \textbf{Quality} & \textbf{Python Lib} \\
+\hline
+\endfirsthead
+\multicolumn{8}{c}{\textit{Continued from previous page}} \\
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+
+Yahoo Finance & Stocks, ETF, Crypto & Daily & 20y & Unlimited & \$0 & Good & yfinance \\
+\hline
+Alpha Vantage & Stocks, Forex, Crypto & 1m--D & 20y & 5/min & \$0--600 & Good & Direct HTTP \\
+\hline
+FRED & Macro data & M--Y & 50+ y & Unlimited & \$0 & Excellent & fredapi \\
+\hline
+Binance & Crypto pairs & Tick--D & 5+ y & 1200/min & \$0 & Excellent & python-binance \\
+\hline
+CoinGecko & Crypto & Daily & 365d & 10--50/min & \$0 & Good & pycoingecko \\
+\hline
+Quandl & Multi-asset & Daily & Varies & Varies & \$0--\$500 & Good & quandl \\
+\hline
+IEX Cloud & Stocks, ETF & Daily & 5y & 100/sec & \$0--350 & Excellent & pyEX \\
+\hline
+Polygon.io & Stocks, Crypto, Forex & Tick--D & 2+ y & Varies & \$0--999 & Excellent & polygon-api-client \\
+\hline
+Tiingo & Stocks, Crypto & Daily & 20y & Varies & \$0--299 & Good & tiingo-api \\
+\hline
+CCXT & 100+ Crypto Exch. & Tick--D & 2+ y & Exchange limit & \$0 & Good & ccxt \\
+\hline
+Alternative.me & Crypto sentiment & Daily & 2y & 10/min & \$0 & Fair & Direct HTTP \\
+\hline
+OpenBB & Multi-asset & Daily & Varies & Per provider & \$0 & Good & openbb \\
+\hline
+Bloomberg & All assets & Real-time & 30+ y & Unlimited & \$300K+/y & Excellent & N/A \\
+\hline
+Refinitiv & All assets & Real-time & 30+ y & Unlimited & \$150K+/y & Excellent & N/A \\
+\hline
+Interactive Brokers & All assets & Real-time & 30+ y & Unlimited & \$45/mo & Excellent & ibapi \\
+\hline
+Alpaca & US Stocks/Crypto & Real-time & 5y & Unlimited & Free & Good & alpaca-py \\
+\hline
+Kaiko & Crypto derivatives & Tick & 3+ y & Custom & \$500+/mo & Excellent & API \\
+\hline
+Santiment & Crypto on-chain & Daily & 2+ y & Varies & \$99--999/mo & Good & API \\
+\hline
+\end{longtable}
+
+\section{Recommended Data Plans: Best Value for Budget}
+
+\subsection{Tier 1: Free Only (\$0/month)}
+
+For students, researchers, and those learning to trade, this tier provides excellent data quality without any cost.
+
+\subsubsection{What You Get}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!50, title=Free Tier Coverage]
+\begin{itemize}
+    \item \textbf{US Equities:} 50+ years of daily OHLCV for all public companies
+    \item \textbf{ETFs:} Full coverage including sector and commodity ETFs
+    \item \textbf{Cryptocurrencies:} 2000+ coins with minute-level data back 5+ years
+    \item \textbf{Macroeconomic:} 500,000+ economic series from Federal Reserve
+    \item \textbf{Forex:} Major and minor pairs
+    \item \textbf{Fundamentals:} Company earnings, P/E ratios, dividends
+    \item \textbf{Sentiment:} Crypto fear/greed index, social metrics
+\end{itemize}
+\end{tcolorbox}
+
+\subsubsection{Recommended Stack}
+
+\begin{table}[h]
+\centering
+\caption{Free Tier Recommended Data Stack}
+\begin{tabular}{llll}
+\toprule
+\textbf{Need} & \textbf{Primary} & \textbf{Backup} & \textbf{Why} \\
+\midrule
+Stock OHLCV & Yahoo Finance & Alpha Vantage & Simple, reliable \\
+Crypto OHLCV & Binance API & CoinGecko & Deep history \\
+Macro data & FRED & CoinGecko (for crypto) & Official, authoritative \\
+Sentiment & Alternative.me & Social media APIs & Good baseline \\
+On-chain & Limited (Glassnode free) & N/A & Crypto-specific \\
+Fundamentals & SEC EDGAR & Yahoo Finance & Complete source \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Implementation Code}
+
+\begin{lstlisting}[language=Python, caption=Free Tier Data Pipeline Setup]
+import yfinance as yf
+from binance.client import Client
+import fredapi
+import pandas as pd
+from datetime import datetime, timedelta
+
+# Configuration
+EQUITY_TICKERS = ['AAPL', 'MSFT', 'SPY', 'QQQ']
+CRYPTO_PAIRS = ['BTCUSDT', 'ETHUSDT']
+FRED_KEYS = ['FEDFUNDS', 'UNRATE', 'CPIAUCSL']
+
+def get_free_equity_data(ticker, start_date='2019-01-01'):
+    """Yahoo Finance - free equities"""
+    return yf.download(ticker, start=start_date, progress=False)
+
+def get_free_crypto_data(pair, interval='1d', start_date='2020-01-01'):
+    """Binance API - free crypto"""
+    binance = Client()
+    days_back = (datetime.now() - pd.to_datetime(start_date)).days
+    klines = binance.get_historical_klines(pair, interval, start_date)
+
+    df = pd.DataFrame(klines, columns=[
+        'time', 'open', 'high', 'low', 'close', 'volume',
+        'close_time', 'quote_asset_volume', 'trades',
+        'taker_buy_base', 'taker_buy_quote', 'ignore'
+    ])
+    df['time'] = pd.to_datetime(df['time'], unit='ms')
+    df = df[['time', 'open', 'high', 'low', 'close', 'volume']]
+    for col in ['open', 'high', 'low', 'close', 'volume']:
+        df[col] = df[col].astype(float)
+    df.set_index('time', inplace=True)
+    return df
+
+def get_free_macro_data(series_id):
+    """FRED - free macro data"""
+    fred = fredapi.Fred(api_key='YOUR_FRED_KEY')
+    return fred.get_series(series_id)
+
+# Example: Build pairs trading dataset
+def build_equity_pairs_dataset(ticker1, ticker2, start_date='2019-01-01'):
+    """Download data for an equity pair"""
+    data1 = get_free_equity_data(ticker1, start_date)
+    data2 = get_free_equity_data(ticker2, start_date)
+
+    pair_data = pd.DataFrame({
+        f'{ticker1}_close': data1['Adj Close'],
+        f'{ticker2}_close': data2['Adj Close']
+    }).dropna()
+
+    return pair_data
+
+# Example: Build crypto pairs dataset
+def build_crypto_pairs_dataset(pair1, pair2, interval='1d'):
+    """Download crypto pair data"""
+    data1 = get_free_crypto_data(pair1, interval)
+    data2 = get_free_crypto_data(pair2, interval)
+
+    pair_data = pd.DataFrame({
+        f'{pair1}_close': data1['close'],
+        f'{pair2}_close': data2['close']
+    }).dropna()
+
+    return pair_data
+
+# Usage examples
+if __name__ == '__main__':
+    # Equity pair: Apple vs Microsoft
+    aapl_msft = build_equity_pairs_dataset('AAPL', 'MSFT', '2019-01-01')
+    print(aapl_msft.head())
+    print(aapl_msft.describe())
+
+    # Crypto pair: Bitcoin vs Ethereum
+    btc_eth = build_crypto_pairs_dataset('BTCUSDT', 'ETHUSDT', '1d')
+    print(btc_eth.head())
+
+    # Macro context
+    fed_rate = get_free_macro_data('FEDFUNDS')
+    print(fed_rate.tail(12))
+\end{lstlisting}
+
+\subsubsection{Limitations and Workarounds}
+
+\begin{table}[h]
+\centering
+\caption{Free Tier Limitations and Solutions}
+\begin{tabular}{lll}
+\toprule
+\textbf{Limitation} & \textbf{Impact} & \textbf{Workaround} \\
+\midrule
+No real-time data & Can't trade live & Use for backtesting only \\
+API rate limits & Slow data pulls & Stagger requests, cache results \\
+Crypto: 365d max (CoinGecko) & Limited history & Use Binance instead (no limit) \\
+No tick data & Poor microstructure analysis & Use daily/hourly data \\
+No professional IV data & Limited derivatives info & Use SPY options for reference \\
+Yahoo sometimes stale & Occasional gaps & Verify with Alpha Vantage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Cost-to-Benefit Analysis:} The free tier provides \textbf{90\% of functionality} needed for developing and backtesting a pairs trading strategy. The only significant missing piece is real-time/tick data for live trading. \textbf{Verdict: Excellent for research and backtesting.}
+
+\subsection{Tier 2: Budget Plan (\$25--50/month)}
+
+For traders who want to move toward live implementation or need higher-frequency data.
+
+\subsubsection{Add-ons to Free Tier}
+
+\begin{table}[h]
+\centering
+\caption{Budget Tier Add-ons (\$25--50/month total)}
+\begin{tabular}{llc}
+\toprule
+\textbf{Service} & \textbf{Value Added} & \textbf{Cost} \\
+\midrule
+Polygon.io starter & Minute bars, improved history & \$29/mo \\
+Quandl Professional & Premium datasets, better API & \$99/mo (above budget) \\
+Interactive Brokers data & Real-time live data & \$45/mo \\
+Alpaca free account & Real-time US stocks & Free \\
+\textbf{Recommended choice} & \textbf{Polygon.io} & \textbf{\$29/mo} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Recommended Budget Stack}
+
+\begin{itemize}
+    \item \textbf{Base (Free):} Yahoo Finance, Binance, FRED, CoinGecko
+    \item \textbf{Add-on (\$29):} Polygon.io for minute-bar data
+    \item \textbf{Total:} \textbf{\$29/month}
+\end{itemize}
+
+\textbf{What This Adds:}
+
+\begin{itemize}
+    \item 1-minute OHLCV bars (vs daily in free tier)
+    \item Forex data at minute frequency
+    \item Better API reliability
+    \item Larger request limits
+\end{itemize}
+
+\subsubsection{Budget Tier Code Example}
+
+\begin{lstlisting}[language=Python, caption=Budget Tier: Polygon.io Integration]
+from polygon import RESTClient
+import pandas as pd
+
+# Initialize with API key
+client = RESTClient(api_key='YOUR_POLYGON_KEY')
+
+def get_minute_bars(ticker, date, start_date='2024-01-01'):
+    """Get 1-minute OHLCV bars from Polygon.io"""
+    aggs = client.get_aggs(
+        ticker=ticker,
+        multiplier=1,
+        timespan='minute',
+        from_=start_date,
+        to=date,
+        limit=50000
+    )
+
+    df = pd.DataFrame([{
+        'timestamp': pd.Timestamp(a.timestamp, unit='ms'),
+        'open': a.open,
+        'high': a.high,
+        'low': a.low,
+        'close': a.close,
+        'volume': a.volume
+    } for a in aggs])
+
+    return df.set_index('timestamp')
+
+# Example: Minute-level pair data
+aapl_minute = get_minute_bars('AAPL', '2024-02-07', '2024-02-01')
+msft_minute = get_minute_bars('MSFT', '2024-02-07', '2024-02-01')
+
+pair_minute = pd.DataFrame({
+    'AAPL': aapl_minute['close'],
+    'MSFT': msft_minute['close']
+}).dropna()
+
+print(pair_minute.head())
+\end{lstlisting}
+
+\subsection{Tier 3: Professional Plan (\$100--200/month)}
+
+For serious traders deploying live strategies.
+
+\subsubsection{Professional Stack}
+
+\begin{table}[h]
+\centering
+\caption{Professional Tier Stack (\$100--200/month)}
+\begin{tabular}{llc}
+\toprule
+\textbf{Service} & \textbf{Value} & \textbf{Cost} \\
+\midrule
+Polygon.io Professional & Tick data, derivatives & \$99/mo \\
+Interactive Brokers data & Real-time, all asset classes & \$45/mo \\
+Quandl Professional & Premium datasets & \$99/mo \\
+Santiment (crypto) & On-chain, social sentiment & \$99/mo \\
+Glassnode (crypto) & Advanced on-chain metrics & \$99/mo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Recommended Professional Combination:}
+
+\begin{itemize}
+    \item \textbf{Base:} Polygon.io Professional (\$99/mo)
+    \item \textbf{Trading:} Interactive Brokers data (\$45/mo)
+    \item \textbf{Crypto supplement:} Glassnode free tier (or \$99/mo if full access)
+    \item \textbf{Total:} \textbf{\$144/month} for complete coverage
+\end{itemize}
+
+\section{Recommended Data Plan for THIS Project}
+
+\subsection{Project-Specific Requirements}
+
+For a Kalman Filter + Statistical Arbitrage pairs trading project, we need:
+
+\begin{enumerate}
+    \item \textbf{Cointegration analysis:} 3--5 years of daily data minimum
+    \item \textbf{Kalman filter:} Daily or hourly frequency optimal
+    \item \textbf{Pairs identification:} Fundamental relationships matter
+    \item \textbf{Backtesting:} Transaction costs critical
+    \item \textbf{Real-world validation:} Realistic bid-ask spreads
+\end{enumerate}
+
+\subsection{Asset Class Choice: DETAILED ANALYSIS}
+
+\subsubsection{Equities vs. Crypto vs. Commodities}
+
+\begin{table}[h]
+\centering
+\caption{Asset Class Suitability for THIS Project}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Criterion} & \textbf{Equities} & \textbf{Crypto} & \textbf{Commodities} & \textbf{Winner} \\
+\midrule
+Data availability & \checkmark\checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark & Tie: Equities/Crypto \\
+Cointegration strength & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark & Equities \\
+Free high-quality data & \checkmark\checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark & Tie \\
+Kalman filter suitability & \checkmark\checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark & Tie \\
+Trading ease & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark & Equities \\
+Cost to trade & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark & Crypto \\
+Transaction realism & \checkmark\checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark & Equities \\
+\midrule
+\textbf{OVERALL} & \textbf{\checkmark\checkmark\checkmark} & \textbf{\checkmark\checkmark} & \checkmark & \textbf{EQUITIES} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Recommendation:} Start with \textbf{US equities} (S\&P 500 stocks). They offer:
+
+\begin{tcolorbox}[colback=blue!5, colframe=darkblue, title=Why Equities Are Best for This Project]
+\begin{itemize}
+    \item \textbf{Proven cointegration:} Large academic literature on equity pairs
+    \item \textbf{Natural pairings:} Sector peers, competitors, supply chain relationships
+    \item \textbf{Realistic data:} Bid-ask spreads 1--5 cents (measurable), no flash crashes
+    \item \textbf{Easy backtesting:} Clear trading hours, no funding rate quirks
+    \item \textbf{Transferable skills:} Once you master equities, crypto/commodities follow naturally
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Specific Pairs to Consider}
+
+\subsubsection{Pairs with Strong Documented Cointegration}
+
+\begin{table}[h!]
+\centering
+\caption{Recommended Equity Pairs for Kalman Filter Project}
+\begin{tabular}{llll}
+\toprule
+\textbf{Pair} & \textbf{Sector} & \textbf{Relationship} & \textbf{Data Difficulty} \\
+\midrule
+AAPL / MSFT & Technology & Sector peers & Easy \\
+JPM / BAC & Financials & Competitors & Easy \\
+KO / PEP & Consumer Staples & Direct competitors & Very Easy \\
+XLF / SPY & ETF relation & Financial vs. broad market & Very Easy \\
+GLD / USO & Commodities exposure & Safe haven vs. energy & Medium \\
+NVDA / AMD & Semiconductors & Chip designer rivals & Easy \\
+TJX / RH & Retail & Sector subsegment & Easy \\
+EEM / SPY & Market segmentation & Emerging vs. developed & Easy \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Best pairs for first project:} \textbf{KO/PEP}, \textbf{AAPL/MSFT}, or \textbf{JPM/BAC}. These have:
+
+\begin{itemize}
+    \item $\sim$0.8--0.95 correlation (high comovement)
+    \item Stable cointegration relationships over years
+    \item High liquidity (spreads $<\$0.01$)
+    \item Published research backing their behavior
+    \item Clear economic drivers (competition, sector exposure)
+\end{itemize}
+
+\subsection{Recommended Data Sources for THIS Project}
+
+\begin{table}[h]
+\centering
+\caption{Data Source Mapping for Kalman Filter Pairs Trading Project}
+\begin{tabular}{lll}
+\toprule
+\textbf{Data Need} & \textbf{Primary Source} & \textbf{Backup} \\
+\midrule
+Daily OHLCV (backtesting) & Yahoo Finance (free) & Alpha Vantage \\
+Historical pricing (5Y+) & Yahoo Finance (free) & IEX Cloud \\
+Bid-ask spreads & Alpha Vantage (free) & Polygon.io (\$29) \\
+Dividends/splits & Yahoo Finance (auto) & SEC EDGAR \\
+Macroeconomic context & FRED (free) & Yahoo Finance \\
+Volume analysis & Yahoo Finance (free) & Polygon.io \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Complete API Setup Guide: Code}
+
+\begin{lstlisting}[language=Python, caption=Complete Data Pipeline for Kalman Filter Pairs Trading]
+"""
+Complete data pipeline for KO/PEP (Coca-Cola / PepsiCo) pair
+"""
+import yfinance as yf
+import pandas as pd
+import numpy as np
+from datetime import datetime, timedelta
+import os
+
+class PairsDataPipeline:
+    """Unified data retrieval for pairs trading"""
+
+    def __init__(self, ticker1, ticker2, start_date, end_date):
+        self.ticker1 = ticker1
+        self.ticker2 = ticker2
+        self.start_date = start_date
+        self.end_date = end_date
+        self.data = {}
+
+    def fetch_ohlcv(self):
+        """Fetch OHLCV data from Yahoo Finance"""
+        print(f"Fetching {self.ticker1} and {self.ticker2}...")
+
+        data1 = yf.download(
+            self.ticker1,
+            start=self.start_date,
+            end=self.end_date,
+            progress=False
+        )
+
+        data2 = yf.download(
+            self.ticker2,
+            start=self.start_date,
+            end=self.end_date,
+            progress=False
+        )
+
+        self.data['price1'] = data1['Adj Close']
+        self.data['price2'] = data2['Adj Close']
+        self.data['volume1'] = data1['Volume']
+        self.data['volume2'] = data2['Volume']
+
+        return self
+
+    def align_data(self):
+        """Ensure both price series aligned on same dates"""
+        df = pd.DataFrame({
+            'price1': self.data['price1'],
+            'price2': self.data['price2']
+        })
+        df.dropna(inplace=True)
+
+        self.data['price1'] = df['price1']
+        self.data['price2'] = df['price2']
+
+        return self
+
+    def calculate_spread(self):
+        """Calculate price spread for pairs trading"""
+        self.data['spread'] = self.data['price1'] - self.data['price2']
+        self.data['log_ratio'] = np.log(self.data['price1'] / self.data['price2'])
+
+        return self
+
+    def add_returns(self):
+        """Calculate returns for analysis"""
+        self.data['returns1'] = self.data['price1'].pct_change()
+        self.data['returns2'] = self.data['price2'].pct_change()
+
+        return self
+
+    def save_to_csv(self, output_dir='data'):
+        """Save processed data to CSV"""
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+
+        df = pd.DataFrame(self.data)
+        filename = f'{output_dir}/{self.ticker1}_{self.ticker2}.csv'
+        df.to_csv(filename)
+        print(f"Data saved to {filename}")
+
+        return self
+
+    def get_summary_stats(self):
+        """Print summary statistics"""
+        print(f"\n=== Summary Statistics: {self.ticker1} vs {self.ticker2} ===")
+        print(f"Period: {self.start_date} to {self.end_date}")
+        print(f"Days of data: {len(self.data['price1'])}")
+        print(f"\n{self.ticker1}:")
+        print(f"  Mean price: \${self.data['price1'].mean():.2f}")
+        print(f"  Volatility: {self.data['returns1'].std()*100:.2f}%")
+        print(f"\n{self.ticker2}:")
+        print(f"  Mean price: \${self.data['price2'].mean():.2f}")
+        print(f"  Volatility: {self.data['returns2'].std()*100:.2f}%")
+        print(f"\nCorrelation: {self.data['returns1'].corr(self.data['returns2']):.4f}")
+
+        return self
+
+# Main usage
+if __name__ == '__main__':
+    # Set up pipeline for KO/PEP pair
+    pipeline = PairsDataPipeline(
+        ticker1='KO',  # Coca-Cola
+        ticker2='PEP',  # PepsiCo
+        start_date='2019-01-01',
+        end_date='2024-02-07'
+    )
+
+    # Execute pipeline
+    pipeline.fetch_ohlcv() \
+            .align_data() \
+            .calculate_spread() \
+            .add_returns() \
+            .save_to_csv() \
+            .get_summary_stats()
+\end{lstlisting}
+
+\section{Data Collection Pipeline Architecture}
+
+\subsection{System Architecture Overview}
+
+\begin{tcolorbox}[colback=lightgray, colframe=darkblue, title=Pipeline Architecture]
+
+\begin{tikzpicture}[
+  node distance=2cm,
+  box/.style={rectangle, draw, minimum width=2cm, minimum height=1cm, align=center},
+  data/.style={box, fill=blue!20},
+  process/.style={box, fill=green!20},
+  storage/.style={box, fill=yellow!20},
+  output/.style={box, fill=orange!20}
+]
+
+% Data sources
+\node[data] (yahoo) {Yahoo Finance};
+\node[data] (binance) [right of=yahoo, xshift=2.5cm] {Binance API};
+\node[data] (fred) [right of=binance, xshift=2.5cm] {FRED};
+
+% Consolidation
+\node[process] (fetch) [below of=binance, yshift=-2cm] {Data Fetch};
+\draw[->] (yahoo) -- (fetch);
+\draw[->] (binance) -- (fetch);
+\draw[->] (fred) -- (fetch);
+
+% Processing
+\node[process] (clean) [below of=fetch, yshift=-1.5cm] {Clean \& Align};
+\draw[->] (fetch) -- (clean);
+
+\node[process] (adjust) [below of=clean, yshift=-1.5cm] {Adjust (Divs, Splits)};
+\draw[->] (clean) -- (adjust);
+
+% Storage
+\node[storage] (parquet) [below of=adjust, yshift=-2cm] {Parquet/CSV};
+\draw[->] (adjust) -- (parquet);
+
+% Output
+\node[output] (analysis) [below of=parquet, yshift=-1.5cm] {Analysis Ready};
+\draw[->] (parquet) -- (analysis);
+
+\end{tikzpicture}
+
+\end{tcolorbox}
+
+\subsection{Storage Formats}
+
+\begin{table}[h]
+\centering
+\caption{Storage Format Comparison}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Format} & \textbf{Size} & \textbf{Speed} & \textbf{Queryable} & \textbf{Recommended} \\
+\midrule
+CSV & Large & Slow & No & Small projects \\
+Parquet & Small & Fast & Yes (Arrow) & Medium projects \\
+HDF5 & Small & Fast & Yes & Numeric-heavy \\
+SQLite & Small & Very fast & Yes (SQL) & Production \\
+PostgreSQL & Medium & Very fast & Yes (SQL) & Distributed systems \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Recommended: Parquet Format}
+
+\begin{lstlisting}[language=Python, caption=Data Storage in Parquet Format]
+import pandas as pd
+
+# After data collection
+df = pd.DataFrame({
+    'date': dates,
+    'AAPL': aapl_prices,
+    'MSFT': msft_prices,
+    'spread': spreads
+})
+
+# Store efficiently
+df.to_parquet('pairs_data.parquet', compression='snappy')
+
+# Read back
+df_loaded = pd.read_parquet('pairs_data.parquet')
+
+# Benefits
+# - 90% smaller than CSV
+# - 10x faster to read
+# - Native pandas integration
+# - Columnar format for fast queries
+\end{lstlisting}
+
+\subsection{Data Quality Checks}
+
+\begin{lstlisting}[language=Python, caption=Data Quality Validation]
+def validate_data_quality(df, ticker1, ticker2):
+    """Comprehensive data quality checks"""
+
+    issues = []
+
+    # Check 1: Missing values
+    missing_pct = df.isnull().sum() / len(df) * 100
+    if (missing_pct > 0.1).any():
+        issues.append(f"Missing values: {missing_pct[missing_pct > 0.1]}")
+
+    # Check 2: Duplicates
+    if df.index.duplicated().any():
+        issues.append("Duplicate dates found")
+
+    # Check 3: Price gaps (unusual spikes)
+    price1_pct_change = df[ticker1].pct_change()
+    price2_pct_change = df[ticker2].pct_change()
+
+    extreme_moves = (abs(price1_pct_change) > 0.15) | (abs(price2_pct_change) > 0.15)
+    if extreme_moves.sum() > 0:
+        issues.append(f"Extreme price moves (>15%): {extreme_moves.sum()} days")
+
+    # Check 4: Correlation stability
+    rolling_corr = df[ticker1].pct_change().rolling(60).corr(df[ticker2].pct_change())
+    if rolling_corr.std() > 0.3:
+        issues.append(f"Unstable correlation: std={rolling_corr.std():.3f}")
+
+    # Check 5: Volume anomalies
+    if 'volume' in df.columns:
+        volume_ratio = df['volume'].rolling(20).mean() / df['volume'].rolling(252).mean()
+        if (volume_ratio > 3).sum() > 5:
+            issues.append("Unusual volume spikes detected")
+
+    if issues:
+        print("DATA QUALITY WARNINGS:")
+        for issue in issues:
+            print(f"  - {issue}")
+    else:
+        print("Data quality checks PASSED")
+
+    return len(issues) == 0
+
+# Usage
+is_valid = validate_data_quality(pairs_data, 'KO', 'PEP')
+\end{lstlisting}
+
+\subsection{Handling Missing Data}
+
+\begin{tcolorbox}[colback=yellow!10, colframe=orange, title=Missing Data Strategy]
+\begin{enumerate}
+    \item \textbf{Forward fill (ffill):} Use last known price (suitable for daily)
+    \item \textbf{Linear interpolation:} Connect two prices (for small gaps)
+    \item \textbf{Drop rows:} Remove if multiple simultaneous gaps (safe)
+    \item \textbf{Never backward fill (bfill):} Would cause look-ahead bias
+\end{enumerate}
+\end{tcolorbox}
+
+\begin{lstlisting}[language=Python, caption=Missing Data Handling]
+def handle_missing_data(df, method='ffill', max_gap=5):
+    """Handle missing data without look-ahead bias"""
+
+    # Check gap size
+    gaps = df.isnull().sum(axis=1)
+    if (gaps > max_gap).any():
+        print(f"Large gaps detected ({max_gap}+ consecutive NaNs)")
+        return df.dropna()
+
+    if method == 'ffill':
+        return df.fillna(method='ffill').dropna()
+    elif method == 'interpolate':
+        return df.interpolate(method='linear').dropna()
+    elif method == 'drop':
+        return df.dropna()
+
+# Apply
+clean_data = handle_missing_data(pairs_data, method='ffill', max_gap=3)
+\end{lstlisting}
+
+\subsection{Adjusting for Corporate Actions}
+
+\begin{tcolorbox}[colback=red!5, colframe=red!50, title=Critical: Corporate Actions]
+Yahoo Finance's "Adj Close" handles most adjustments, but verify:
+\begin{itemize}
+    \item \textbf{Dividend adjustments:} Multiplier = (close - dividend) / close
+    \item \textbf{Stock splits:} Multiplier = post-split shares / pre-split shares
+    \item \textbf{Reverse splits:} Multiplier = (lower shares) / (higher shares)
+\end{itemize}
+\end{tcolorbox}
+
+\begin{lstlisting}[language=Python, caption=Verify Corporate Actions]
+import yfinance as yf
+
+# Get dividends and splits
+ko = yf.Ticker('KO')
+dividends = ko.dividends
+splits = ko.splits
+
+print("Recent dividends:")
+print(dividends.tail())
+
+print("\nSplits history:")
+print(splits)
+
+# Verify adjustment factors
+# If 'Close' != 'Adj Close', adjustment happened
+close_price = ko.history(start='2024-01-01')['Close']
+adj_price = ko.history(start='2024-01-01')['Adj Close']
+adjustment_factor = adj_price / close_price
+print("\nAdjustment factors:")
+print(adjustment_factor[adjustment_factor != 1.0])
+\end{lstlisting}
+
+\subsection{Timezone Handling}
+
+\begin{lstlisting}[language=Python, caption=Timezone-Aware Data Processing]
+import pytz
+
+def align_timezones(df_us, df_intl):
+    """
+    Align international market data to US Eastern Time
+    Critical for proper synchronization
+    """
+
+    # US markets: Eastern Time
+    et = pytz.timezone('US/Eastern')
+
+    # Localize indices if naive
+    if df_us.index.tz is None:
+        df_us.index = df_us.index.tz_localize(et)
+
+    if df_intl.index.tz is None:
+        # Assume provided in local timezone, specify it
+        df_intl.index = df_intl.index.tz_localize(pytz.timezone('Europe/London'))
+
+    # Convert both to ET
+    df_us_et = df_us
+    df_intl_et = df_intl.tz_convert(et)
+
+    # Align on ET dates
+    combined = pd.DataFrame({
+        'price_us': df_us_et['Adj Close'],
+        'price_intl': df_intl_et['Adj Close']
+    })
+
+    return combined.dropna()
+\end{lstlisting}
+
+\section{Data for Cointegration Analysis}
+
+\subsection{Minimum History Requirements}
+
+\begin{table}[h]
+\centering
+\caption{Data History Requirements for Cointegration Testing}
+\begin{tabular}{lcll}
+\toprule
+\textbf{Test Type} & \textbf{Min History} & \textbf{Recommended} & \textbf{Why} \\
+\midrule
+ADF unit root test & 60 obs. & 500+ & Robust p-values \\
+Johansen cointegration & 100 obs. & 1000+ & Multiple lags \\
+Half-life estimation & 500 obs. & 1000+ & Regime changes \\
+Cross-validation pairs & 750 obs. & 1500+ & Train/test split \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Practical Recommendation}
+
+For a daily data pairs trading project:
+
+\begin{itemize}
+    \item \textbf{Minimum:} 2 years (500 trading days)
+    \item \textbf{Good:} 5 years (1250 trading days)
+    \item \textbf{Excellent:} 10 years (2500 trading days)
+\end{itemize}
+
+\subsection{Frequency Selection for Cointegration}
+
+\begin{table}[h]
+\centering
+\caption{Data Frequency Impact on Cointegration}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Frequency} & \textbf{# Observations} & \textbf{Stationarity} & \textbf{Reliability} & \textbf{Recommendation} \\
+\midrule
+Tick & 100,000+ & Good & Very High & Only HFT \\
+1-min & 10,000+ & Good & High & Intraday \\
+Hourly & 2,000+ & Good & High & Intraday/crypto \\
+Daily & 500+ & Fair & High & Backtest \\
+Weekly & 100+ & Poor & Low & Avoid \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Verdict:} Use \textbf{daily frequency} for a classic pairs trading study, combined with 5+ years of history.
+
+\subsection{Rolling Window Considerations}
+
+For adaptive Kalman filtering, consider rolling cointegration windows:
+
+\begin{lstlisting}[language=Python, caption=Rolling Cointegration Analysis]
+from statsmodels.tsa.vector_ar.vecm import coint_johansen
+import numpy as np
+import pandas as pd
+
+def rolling_cointegration(df, ticker1, ticker2, window=252):
+    """
+    Calculate rolling cointegration to detect regime changes
+    """
+    n = len(df)
+    rolling_trace_stat = []
+    rolling_max_eig = []
+    dates = []
+
+    for i in range(window, n):
+        # Extract window
+        window_data = df.iloc[i-window:i][[ticker1, ticker2]]
+
+        # Run Johansen test
+        result = coint_johansen(window_data, det_order=0, k_ar_lag=1)
+
+        # Store results
+        rolling_trace_stat.append(result.lr1[0])  # Trace statistic
+        rolling_max_eig.append(result.cvm[0,0])   # Critical value
+        dates.append(window_data.index[-1])
+
+    rolling_df = pd.DataFrame({
+        'trace_stat': rolling_trace_stat,
+        'critical_value': rolling_max_eig
+    }, index=dates)
+
+    rolling_df['cointegrated'] = rolling_df['trace_stat'] > rolling_df['critical_value']
+
+    return rolling_df
+
+# Usage
+rolling_coint = rolling_cointegration(pairs_data, 'KO', 'PEP', window=252)
+print(rolling_coint.tail())
+\end{lstlisting}
+
+\subsection{Data Cleaning for Unit Root Tests}
+
+\begin{lstlisting}[language=Python, caption=Data Preparation for ADF Test]
+from statsmodels.tsa.stattools import adfuller
+import numpy as np
+
+def prepare_data_for_adf(series, differencing=0, transformation='none'):
+    """
+    Prepare time series for Augmented Dickey-Fuller test
+    """
+
+    # Remove NaNs
+    series = series.dropna()
+
+    # Apply transformation
+    if transformation == 'log':
+        series = np.log(series)
+    elif transformation == 'returns':
+        series = series.pct_change().dropna()
+    elif transformation == 'diff':
+        series = series.diff().dropna()
+
+    # Apply differencing if needed
+    for _ in range(differencing):
+        series = series.diff().dropna()
+
+    # Remove outliers (>5 std)
+    mean, std = series.mean(), series.std()
+    series = series[(series >= mean - 5*std) & (series <= mean + 5*std)]
+
+    return series
+
+def test_stationarity(series, name=''):
+    """Run ADF test and report"""
+    result = adfuller(series, autolag='AIC')
+
+    print(f"\nADF Test Results for {name}:")
+    print(f"  ADF Statistic: {result[0]:.6f}")
+    print(f"  p-value: {result[1]:.6f}")
+    print(f"  Lags used: {result[2]}")
+    print(f"  Observations: {result[3]}")
+    print(f"  Critical Values:")
+    for key, value in result[4].items():
+        print(f"    {key}: {value:.3f}")
+
+    is_stationary = result[1] < 0.05
+    print(f"  Result: {'STATIONARY' if is_stationary else 'NON-STATIONARY'}")
+
+    return is_stationary
+
+# Usage
+series = prepare_data_for_adf(prices, transformation='log', differencing=0)
+test_stationarity(series, name='Log Prices')
+\end{lstlisting}
+
+\section{Data for Kalman Filter}
+
+\subsection{What Feeds the Kalman Filter State-Space Model}
+
+For pairs trading, the Kalman filter tracks the \textbf{hidden state} (hedge ratio) given observed prices:
+
+\begin{equation}
+\text{State equation:} \quad \beta_t = \beta_{t-1} + \eta_t, \quad \eta_t \sim N(0, Q)
+\end{equation}
+
+\begin{equation}
+\text{Measurement equation:} \quad y_t = \beta_t x_t + \epsilon_t, \quad \epsilon_t \sim N(0, R)
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $y_t$ = Price of security 1 (observed)
+    \item $x_t$ = Price of security 2 (observed)
+    \item $\beta_t$ = Dynamic hedge ratio (hidden state)
+    \item $Q$ = Process noise (how much $\beta$ changes day-to-day)
+    \item $R$ = Measurement noise (pricing noise, bid-ask bounce)
+\end{itemize}
+
+\subsection{Data Requirements for Kalman Filter}
+
+\subsubsection{Required Inputs}
+
+\begin{table}[h]
+\centering
+\caption{Data Inputs for Kalman Filter Pairs Trading}
+\begin{tabular}{lll}
+\toprule
+\textbf{Input} & \textbf{Source} & \textbf{Frequency} \\
+\midrule
+Price 1 (ticker 1) & Yahoo Finance & Daily (or higher) \\
+Price 2 (ticker 2) & Yahoo Finance & Daily (or higher) \\
+Q parameter (process variance) & Backtesting / research & Calibrated \\
+R parameter (measurement variance) & Bid-ask spreads, volume & Calculated \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Parameter Calibration}
+
+\begin{lstlisting}[language=Python, caption=Kalman Filter Parameters from Data]
+import numpy as np
+from scipy.optimize import minimize
+
+def estimate_kalman_parameters(df, ticker1, ticker2):
+    """
+    Estimate Q and R from historical data
+    Q: How much the hedge ratio changes day-to-day
+    R: Pricing noise (bid-ask bounce, estimation error)
+    """
+
+    price1 = df[ticker1].values
+    price2 = df[ticker2].values
+
+    # Estimate R from microstructure
+    # Assume bid-ask spread is 0.01% * price (typical for liquid stocks)
+    r1 = (0.0001 * price1) ** 2  # Variance from bid-ask bounce
+    r2 = (0.0001 * price2) ** 2
+    R = np.mean([r1, r2])  # Average measurement noise
+
+    # Estimate Q from rolling hedge ratio changes
+    # Calculate OLS hedge ratio over rolling windows
+    window = 60
+    hedge_ratios = []
+
+    for i in range(window, len(price1)):
+        # OLS: regress price1 on price2
+        X = np.column_stack([price2[i-window:i], np.ones(window)])
+        beta = np.linalg.lstsq(X, price1[i-window:i], rcond=None)[0][0]
+        hedge_ratios.append(beta)
+
+    # Q is variance of changes in hedge ratio
+    hedge_ratio_changes = np.diff(hedge_ratios)
+    Q = np.var(hedge_ratio_changes)
+
+    print(f"Estimated Parameters:")
+    print(f"  Q (process variance): {Q:.6f}")
+    print(f"  R (measurement variance): {R:.6f}")
+    print(f"  Q/R ratio: {Q/R:.6f}")
+
+    return Q, R
+
+# Usage
+Q, R = estimate_kalman_parameters(pairs_data, 'KO', 'PEP')
+\end{lstlisting}
+
+\subsection{Real-Time vs. Batch Processing}
+
+\begin{table}[h]
+\centering
+\caption{Processing Mode Trade-offs}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Aspect} & \textbf{Real-Time} & \textbf{Batch (Daily)} \\
+\midrule
+Data freshness & Minutes & Daily (EOD) \\
+Implementation & Complex (websockets) & Simple (cron job) \\
+Latency requirements & <100ms & None \\
+Suitable for & HFT, market-making & Pairs trading \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{For this project:} Use \textbf{batch processing} (daily updates). Simple, reliable, sufficient for pairs trading.
+
+\subsection{Latency Requirements}
+
+For daily pairs trading strategies:
+
+\begin{itemize}
+    \item \textbf{End-of-day close:} Update Kalman filter using daily closing prices
+    \item \textbf{Latency tolerance:} Hours (not seconds)
+    \item \textbf{Data freshness:} "Good" data at close is better than "fast" stale data
+\end{itemize}
+
+\subsection{State Initialization Data}
+
+\begin{lstlisting}[language=Python, caption=Kalman Filter Initialization]
+import numpy as np
+
+def initialize_kalman_state(df, ticker1, ticker2, init_window=60):
+    """
+    Initialize Kalman filter state using historical OLS regression
+    """
+
+    price1 = df[ticker1].iloc[:init_window].values
+    price2 = df[ticker2].iloc[:init_window].values
+
+    # Fit initial hedge ratio via OLS
+    X = np.column_stack([price2, np.ones(init_window)])
+    coeffs = np.linalg.lstsq(X, price1, rcond=None)[0]
+
+    initial_beta = coeffs[0]  # Slope = hedge ratio
+    initial_intercept = coeffs[1]  # Alpha
+
+    # Initial estimation error covariance
+    residuals = price1 - (initial_beta * price2 + initial_intercept)
+    initial_P = np.var(residuals)  # Start with OLS residual variance
+
+    print(f"Kalman Filter Initialization:")
+    print(f"  Initial hedge ratio (beta): {initial_beta:.4f}")
+    print(f"  Initial intercept (alpha): {initial_intercept:.2f}")
+    print(f"  Initial state covariance: {initial_P:.6f}")
+
+    return initial_beta, initial_P
+
+# Usage
+beta0, P0 = initialize_kalman_state(pairs_data, 'KO', 'PEP', init_window=60)
+\end{lstlisting}
+
+\section{Data for Backtesting}
+
+\subsection{Point-in-Time Data: Critical Concept}
+
+\begin{tcolorbox}[colback=red!5, colframe=red!50, title=Look-Ahead Bias Prevention]
+VIOLATION: Using data not available at decision time.
+
+EXAMPLE OF VIOLATION:
+\begin{verbatim}
+# WRONG: Using tomorrow's close to decide today's trade
+if tomorrow_price > today_price:  # You can't know this today!
+    place_trade()
+\end{verbatim}
+
+CORRECT APPROACH:
+\begin{verbatim}
+# RIGHT: Using only data available at decision time
+if today_price > yesterday_price:  # This is known today
+    place_trade()
+\end{verbatim}
+\end{tcolorbox}
+
+\subsection{Survivorship Bias}
+
+\begin{tcolorbox}[colback=yellow!10, colframe=orange, title=Survivorship Bias Problem}
+\textbf{Issue:} Backtesting only stocks that survived until today skews results.
+
+\textbf{Example:} Lehman Brothers (LEHMQ) delisted in 2008. If you only test on current S\&P 500 stocks, you miss this blow-up.
+
+\textbf{Solution:} Include delisted/bankrupt stocks in historical tests. Yahoo Finance does this automatically for major stocks, but use multiple data sources for verification.
+\end{tcolorbox}
+
+\subsection{Transaction Cost Data}
+
+\subsubsection{Bid-Ask Spreads}
+
+\begin{lstlisting}[language=Python, caption=Bid-Ask Spread Estimation]
+def estimate_spreads_from_volume(df, ticker1, ticker2):
+    """
+    Estimate bid-ask spreads from price and volume data
+    Uses empirical formula: spread ≈ 0.0001 + 0.02 / sqrt(volume)
+    """
+
+    # Assume spreads proportional to 1/sqrt(volume)
+    spread1 = 0.0001 + 0.02 / np.sqrt(df[f'{ticker1}_volume'])
+    spread2 = 0.0001 + 0.02 / np.sqrt(df[f'{ticker2}_volume'])
+
+    # Cost to trade (round-trip: buy + sell)
+    trading_cost = (spread1 + spread2) / 2
+
+    print(f"Estimated Average Spreads:")
+    print(f"  {ticker1}: ${spread1.mean():.4f}")
+    print(f"  {ticker2}: ${spread2.mean():.4f}")
+    print(f"  Combined (round-trip): ${trading_cost.mean():.4f}")
+
+    return trading_cost
+
+# For S&P 500 stocks, typical spreads:
+# - SPY, QQQ (most liquid): 0.01 (1 cent)
+# - Large cap (AAPL, MSFT): 0.01--0.02
+# - Mid cap: 0.02--0.05
+# - Small cap: 0.05--0.10
+
+# Commission structure (as of 2024):
+# - Most brokers (Interactive Brokers, etc.): $0 per trade
+# - Some charge per share: 0.001--0.005 per share
+\end{lstlisting}
+
+\subsubsection{Commission Schedules}
+
+\begin{table}[h]
+\centering
+\caption{Commission Structures for US Equities (2024)}
+\begin{tabular}{ll}
+\toprule
+\textbf{Broker} & \textbf{Commission} \\
+\midrule
+Interactive Brokers & \$0 stocks (\$1 per option) \\
+TD Ameritrade & \$0 per trade \\
+Fidelity & \$0 per trade \\
+Charles Schwab & \$0 per trade \\
+Alpaca & \$0 per trade \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{For backtesting:} Assume \$0 commission, 1--2 cent spreads for large caps.
+
+\subsection{Incorporating Costs into Backtest}
+
+\begin{lstlisting}[language=Python, caption=Backtesting with Realistic Costs]
+def backtest_with_costs(signals, prices1, prices2, spread_bps=20):
+    """
+    Backtest trading signals with realistic transaction costs
+
+    spread_bps: spread in basis points (20 bps = 0.2%)
+    """
+
+    positions = []
+    pnl = []
+    costs_cumulative = 0
+
+    for i in range(1, len(signals)):
+        # Position change from previous signal
+        position_change = signals.iloc[i] - signals.iloc[i-1]
+
+        if position_change != 0:
+            # Trading occurs - pay spread cost
+            # Each round-trip (buy+sell) costs spread * 2
+            entry_price = prices1.iloc[i]
+            spread_cost = (entry_price * spread_bps / 10000) * 2
+            costs_cumulative += spread_cost
+
+        positions.append(signals.iloc[i])
+
+        # P&L from position
+        pnl_today = signals.iloc[i] * (prices1.iloc[i] - prices1.iloc[i-1])
+        pnl.append(pnl_today - spread_cost)
+
+    cumulative_pnl = np.cumsum(pnl)
+
+    print(f"Backtest with Transaction Costs:")
+    print(f"  Total P&L: \${cumulative_pnl[-1]:.2f}")
+    print(f"  Total costs paid: \${costs_cumulative:.2f}")
+    print(f"  P&L after costs: \${cumulative_pnl[-1] - costs_cumulative:.2f}")
+
+    return cumulative_pnl, costs_cumulative
+\end{lstlisting}
+
+\section{Implementation: Complete Data Pull Code Structure}
+
+\subsection{Project Structure}
+
+\begin{lstlisting}[language=bash, caption=Recommended Directory Structure]
+kalman_pairs_trading/
+├── data/                          # Raw and processed data
+│   ├── raw/                       # Original downloads
+│   │   └── ko_pep_daily.csv
+│   └── processed/                 # Cleaned data
+│       ├── pairs_aligned.parquet
+│       └── features.parquet
+├── src/                           # Python source code
+│   ├── __init__.py
+│   ├── data_pipeline.py           # Data collection
+│   ├── preprocessing.py           # Data cleaning
+│   ├── cointegration.py           # Statistical tests
+│   ├── kalman_filter.py           # KF implementation
+│   ├── backtester.py              # Backtest engine
+│   └── config.py                  # Configuration
+├── notebooks/                     # Jupyter analysis
+│   ├── 01_data_exploration.ipynb
+│   ├── 02_cointegration_analysis.ipynb
+│   └── 03_kalman_filter_backtest.ipynb
+├── tests/                         # Unit tests
+│   ├── test_data_pipeline.py
+│   └── test_kalman_filter.py
+├── requirements.txt               # Dependencies
+├── README.md                      # Documentation
+└── config.yaml                    # Configuration file
+\end{lstlisting}
+
+\subsection{Core Pipeline Module}
+
+\begin{lstlisting}[language=Python, caption=data_pipeline.py: Main Data Collection]
+"""
+data_pipeline.py: Main module for data collection and preprocessing
+"""
+
+import yfinance as yf
+import pandas as pd
+import numpy as np
+from datetime import datetime, timedelta
+from pathlib import Path
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+class DataPipeline:
+    """Unified data collection and preprocessing"""
+
+    def __init__(self, ticker1, ticker2, start_date, end_date, data_dir='./data'):
+        self.ticker1 = ticker1
+        self.ticker2 = ticker2
+        self.start_date = start_date
+        self.end_date = end_date
+        self.data_dir = Path(data_dir)
+        self.data_dir.mkdir(exist_ok=True)
+
+    def fetch_raw_data(self):
+        """Download OHLCV from Yahoo Finance"""
+        logger.info(f"Fetching data for {self.ticker1} and {self.ticker2}...")
+
+        df1 = yf.download(
+            self.ticker1,
+            start=self.start_date,
+            end=self.end_date,
+            progress=False
+        )
+
+        df2 = yf.download(
+            self.ticker2,
+            start=self.start_date,
+            end=self.end_date,
+            progress=False
+        )
+
+        # Save raw data
+        raw_dir = self.data_dir / 'raw'
+        raw_dir.mkdir(exist_ok=True)
+
+        df1.to_csv(raw_dir / f'{self.ticker1}_raw.csv')
+        df2.to_csv(raw_dir / f'{self.ticker2}_raw.csv')
+
+        logger.info(f"  {self.ticker1}: {len(df1)} observations")
+        logger.info(f"  {self.ticker2}: {len(df2)} observations")
+
+        return df1, df2
+
+    def align_and_clean(self, df1, df2):
+        """Align datasets and clean"""
+        logger.info("Aligning and cleaning data...")
+
+        # Create aligned dataframe
+        df = pd.DataFrame({
+            f'{self.ticker1}_open': df1['Open'],
+            f'{self.ticker1}_high': df1['High'],
+            f'{self.ticker1}_low': df1['Low'],
+            f'{self.ticker1}_close': df1['Adj Close'],
+            f'{self.ticker1}_volume': df1['Volume'],
+            f'{self.ticker2}_open': df2['Open'],
+            f'{self.ticker2}_high': df2['High'],
+            f'{self.ticker2}_low': df2['Low'],
+            f'{self.ticker2}_close': df2['Adj Close'],
+            f'{self.ticker2}_volume': df2['Volume'],
+        })
+
+        # Remove rows with NaN
+        df_clean = df.dropna()
+
+        logger.info(f"  Aligned data: {len(df_clean)} trading days")
+        logger.info(f"  Date range: {df_clean.index[0]} to {df_clean.index[-1]}")
+
+        return df_clean
+
+    def compute_features(self, df):
+        """Compute trading features"""
+        logger.info("Computing trading features...")
+
+        df_features = df.copy()
+
+        # Prices
+        p1 = df_features[f'{self.ticker1}_close']
+        p2 = df_features[f'{self.ticker2}_close']
+
+        # Returns
+        df_features['return_1'] = p1.pct_change()
+        df_features['return_2'] = p2.pct_change()
+
+        # Log ratio (for cointegration testing)
+        df_features['log_ratio'] = np.log(p1 / p2)
+
+        # Spread (raw difference)
+        df_features['spread'] = p1 - p2
+
+        # Rolling correlation
+        df_features['correlation_20d'] = df_features['return_1'].rolling(20).corr(df_features['return_2'])
+
+        # Volatilities
+        df_features['vol_1'] = df_features['return_1'].rolling(20).std()
+        df_features['vol_2'] = df_features['return_2'].rolling(20).std()
+
+        return df_features
+
+    def save_processed_data(self, df, filename='pairs_processed.parquet'):
+        """Save processed data to Parquet"""
+        processed_dir = self.data_dir / 'processed'
+        processed_dir.mkdir(exist_ok=True)
+
+        filepath = processed_dir / filename
+        df.to_parquet(filepath, compression='snappy')
+        logger.info(f"Saved processed data to {filepath}")
+
+        return filepath
+
+    def run_full_pipeline(self):
+        """Execute complete pipeline"""
+        logger.info("="*60)
+        logger.info(f"DATA PIPELINE: {self.ticker1} vs {self.ticker2}")
+        logger.info(f"Period: {self.start_date} to {self.end_date}")
+        logger.info("="*60)
+
+        df1, df2 = self.fetch_raw_data()
+        df_aligned = self.align_and_clean(df1, df2)
+        df_features = self.compute_features(df_aligned)
+        filepath = self.save_processed_data(df_features)
+
+        logger.info("="*60)
+        logger.info("PIPELINE COMPLETE")
+        logger.info("="*60)
+
+        return df_features
+
+
+# Configuration and execution
+if __name__ == '__main__':
+    # Set parameters
+    TICKER1 = 'KO'  # Coca-Cola
+    TICKER2 = 'PEP'  # PepsiCo
+    START_DATE = '2019-01-01'
+    END_DATE = datetime.now().strftime('%Y-%m-%d')
+
+    # Run pipeline
+    pipeline = DataPipeline(TICKER1, TICKER2, START_DATE, END_DATE)
+    data = pipeline.run_full_pipeline()
+
+    # Display summary
+    print("\nData Summary:")
+    print(data.describe())
+    print("\nData shape:", data.shape)
+    print("\nFirst few rows:")
+    print(data.head())
+\end{lstlisting}
+
+\subsection{Automated Daily Update Script}
+
+\begin{lstlisting}[language=Python, caption=update_daily.py: Scheduled Update]
+"""
+update_daily.py: Scheduled daily data update (run via cron or task scheduler)
+"""
+
+import sys
+from datetime import datetime
+import logging
+from pathlib import Path
+
+# Import pipeline
+from src.data_pipeline import DataPipeline
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('logs/daily_update.log'),
+        logging.StreamHandler()
+    ]
+)
+logger = logging.getLogger(__name__)
+
+def update_daily(ticker1='KO', ticker2='PEP', lookback_days=90):
+    """Update dataset with last N days of data"""
+
+    try:
+        # Calculate date range
+        end_date = datetime.now().strftime('%Y-%m-%d')
+        start_date = (pd.Timestamp.now() - pd.Timedelta(days=lookback_days)).strftime('%Y-%m-%d')
+
+        logger.info(f"Starting daily update: {ticker1} vs {ticker2}")
+
+        # Run pipeline
+        pipeline = DataPipeline(ticker1, ticker2, start_date, end_date)
+        data = pipeline.run_full_pipeline()
+
+        # Verify data quality
+        if len(data) == 0:
+            logger.error("No data retrieved!")
+            return False
+
+        if data.isnull().sum().sum() > len(data) * 0.05:  # >5% missing
+            logger.warning("Excessive missing data")
+
+        logger.info(f"Update successful: {len(data)} rows")
+        return True
+
+    except Exception as e:
+        logger.error(f"Update failed: {str(e)}", exc_info=True)
+        return False
+
+if __name__ == '__main__':
+    success = update_daily()
+    sys.exit(0 if success else 1)
+\end{lstlisting}
+
+\textbf{Schedule with cron (daily at 4:30 PM ET, after market close):}
+
+\begin{lstlisting}[language=bash]
+30 16 * * 1-5 /usr/bin/python3 /path/to/update_daily.py
+\end{lstlisting}
+
+\section{Quick Start Guide: 30-Minute Setup}
+
+\subsection{Prerequisites}
+
+\begin{lstlisting}[language=bash, caption=Install Requirements]
+# Create virtual environment
+python3 -m venv kalman_env
+source kalman_env/bin/activate  # On Windows: kalman_env\Scripts\activate
+
+# Install packages
+pip install pandas numpy yfinance statsmodels scipy matplotlib jupyter
+\end{lstlisting}
+
+\subsection{5 Lines to Get Your First Dataset}
+
+\begin{lstlisting}[language=Python, caption=Minimal Working Example]
+import yfinance as yf
+import pandas as pd
+
+# Download data
+ko = yf.download('KO', start='2019-01-01')
+pep = yf.download('PEP', start='2019-01-01')
+
+# Combine
+data = pd.DataFrame({'KO': ko['Adj Close'], 'PEP': pep['Adj Close']}).dropna()
+print(data.describe())
+\end{lstlisting}
+
+\textbf{That's it!} You now have 5+ years of cleaned, adjusted pricing data for a pairs trading study.
+
+\subsection{Next 10 Lines: Check Cointegration}
+
+\begin{lstlisting}[language=Python, caption=Quick Cointegration Test]
+from statsmodels.tsa.stattools import adfuller, coint
+
+# Test if series are integrated
+adf_ko = adfuller(data['KO'])
+adf_pep = adfuller(data['PEP'])
+
+print(f"KO p-value: {adf_ko[1]:.4f} - {'Integrated' if adf_ko[1] > 0.05 else 'Stationary'}")
+print(f"PEP p-value: {adf_pep[1]:.4f} - {'Integrated' if adf_pep[1] > 0.05 else 'Stationary'}")
+
+# Test cointegration
+score, pvalue, _ = coint(data['KO'], data['PEP'])
+print(f"Cointegration p-value: {pvalue:.4f} - {'Cointegrated!' if pvalue < 0.05 else 'Not cointegrated'}")
+\end{lstlisting}
+
+\subsection{Final 15 Lines: Quick Kalman Filter}
+
+\begin{lstlisting}[language=Python, caption=Minimal Kalman Filter]
+from filterpy.kalman import KalmanFilter
+import numpy as np
+
+# Set up Kalman filter
+kf = KalmanFilter(dim_x=1, dim_z=1)
+kf.x = np.array([[1.0]])          # Initial state (hedge ratio)
+kf.F = np.array([[1.0]])          # State transition
+kf.H = np.array([[1.0]])          # Measurement function
+kf.P *= 1000.                     # Initial covariance
+kf.R = 0.1                        # Measurement noise
+kf.Q = 0.01                       # Process noise
+
+# Filter data
+hedge_ratios = []
+for i in range(1, len(data)):
+    z = np.array([data['KO'].iloc[i] / data['PEP'].iloc[i]])
+    kf.predict()
+    kf.update(z)
+    hedge_ratios.append(kf.x[0, 0])
+
+print(f"Final hedge ratio: {hedge_ratios[-1]:.4f}")
+\end{lstlisting}
+
+\section{Conclusion and Next Steps}
+
+\subsection{Summary of Recommendations}
+
+\begin{tcolorbox}[colback=blue!5, colframe=darkblue, title=Recommended Setup for This Project]
+\begin{itemize}
+    \item \textbf{Data sources:} Yahoo Finance (free) for equity prices, FRED for macro context
+    \item \textbf{Asset class:} US equities (S\&P 500 stocks)
+    \item \textbf{Recommended pair:} KO/PEP, AAPL/MSFT, or JPM/BAC
+    \item \textbf{Data frequency:} Daily
+    \item \textbf{Historical period:} 5 years minimum
+    \item \textbf{Storage format:} Parquet with snappy compression
+    \item \textbf{Budget:} \$0/month using free tier
+    \item \textbf{Implementation time:} <1 week for working prototype
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Common Pitfalls to Avoid}
+
+\begin{enumerate}
+    \item \textbf{Ignoring dividends:} Use "Adj Close", not "Close"
+    \item \textbf{Looking ahead in time:} Only use data available at decision time
+    \item \textbf{Ignoring transaction costs:} Add 1--2 cents spread to all trades
+    \item \textbf{Too little data:} 2 years minimum for cointegration testing
+    \item \textbf{Assuming stationarity:} Verify with ADF test first
+    \item \textbf{Not handling gaps:} Forward-fill missing data properly
+    \item \textbf{Overfitting:} Always test on out-of-sample data
+\end{enumerate}
+
+\subsection{Scaling Path}
+
+Once you've validated your strategy with free data:
+
+\begin{table}[h]
+\centering
+\caption{Recommended Scaling Path}
+\begin{tabular}{lll}
+\toprule
+\textbf{Stage} & \textbf{Timeline} & \textbf{Data Changes} \\
+\midrule
+Research & Weeks 1--4 & Yahoo Finance (daily) \\
+Backtesting & Weeks 4--6 & Add Polygon.io (minute bars) \\
+Live trading prep & Weeks 7--8 & Add Interactive Brokers (real-time) \\
+Live trading & Week 9+ & Real capital, careful risk management \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Additional Resources}
+
+\begin{itemize}
+    \item \textbf{Statsmodels documentation:} Cointegration and time series tests
+    \item \textbf{FilterPy library:} Production-ready Kalman filter implementation
+    \item \textbf{Zipline backtester:} Open-source backtesting framework
+    \item \textbf{Academic papers:} Search Google Scholar for "pairs trading cointegration"
+\end{itemize}
+
+\end{document}

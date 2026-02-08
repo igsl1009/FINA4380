@@ -1,0 +1,2531 @@
+%% Kalman Filter Lecture: Comprehensive Beamer Presentation
+%% A PhD-level educational presentation for undergraduate students
+%% Topics: Intuition, Math, Algorithms, HMMs, Finance, Implementation
+
+\documentclass[11pt,aspectratio=169]{beamer}
+
+% Packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+% TikZ libraries
+\usetikzlibrary{shapes,arrows,positioning,decorations.pathmorphing,calc,fit}
+
+% Color scheme: Dark blue/teal professional
+\definecolor{darkblue}{rgb}{0.05, 0.15, 0.35}
+\definecolor{teal}{rgb}{0.0, 0.5, 0.6}
+\definecolor{lightblue}{rgb}{0.2, 0.6, 0.8}
+\definecolor{accent}{rgb}{0.95, 0.5, 0.1}
+\definecolor{codegreen}{rgb}{0.0, 0.6, 0.0}
+\definecolor{codepurple}{rgb}{0.58, 0.0, 0.82}
+
+% Beamer theme customization
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{palette primary}{bg=darkblue, fg=white}
+\setbeamercolor{palette secondary}{bg=teal, fg=white}
+\setbeamercolor{palette tertiary}{bg=darkblue, fg=white}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{block title}{bg=teal, fg=white}
+\setbeamercolor{block body}{bg=lightblue!20}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\setbeamertemplate{navigation symbols}{}
+\setbeameroption{show notes}
+\setbeamertemplate{footline}[frame number]
+
+% Listings style for Python code
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{teal}\bfseries,
+    commentstyle=\color{codegreen},
+    stringstyle=\color{codepurple},
+    breaklines=true,
+    keepspaces=true,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{white!95!black},
+    frame=single,
+    rulecolor=\color{teal}
+}
+
+% Title page info
+\title{Kalman Filter: From GPS to Wall Street}
+\subtitle{A Comprehensive Guide to Prediction and State Estimation}
+\author{Quantitative Finance Lecture Series}
+\institute{Undergraduate Applied Mathematics}
+\date{\today}
+
+% Customize title page
+\setbeamertemplate{title page}{%
+    \begin{tikzpicture}[remember picture, overlay]
+        \fill[darkblue] (current page.south west) rectangle (current page.north east);
+        \fill[teal, opacity=0.8] (current page.south west) rectangle ($(current page.north west)+(2cm,0)$);
+    \end{tikzpicture}
+    \vskip2cm%
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}%
+    \vskip0.5cm%
+    {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}%
+    \vfill%
+    {\usebeamerfont{author}\insertauthor\par}%
+    \vskip0.3cm%
+    {\usebeamerfont{institute}\insertinstitute\par}%
+    \vskip0.3cm%
+    {\usebeamerfont{date}\insertdate\par}%
+    \vskip0.5cm%
+}
+
+% Algorithm presentation using tcolorbox
+\newtcolorbox{algorithmbox}[1][]{
+    colback=gray!5,
+    colframe=darkblue!70,
+    title=#1,
+    fonttitle=\bfseries,
+    boxrule=1.5pt,
+    left=5pt,
+    right=5pt,
+    top=5pt,
+    bottom=5pt
+}
+
+\begin{document}
+
+% ============================================================================
+% PART 1: MOTIVATION AND INTUITION (Slides 1-15)
+% ============================================================================
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{What Problems Does the Kalman Filter Solve?}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{The Core Challenge}
+\begin{itemize}
+    \item We have a \textbf{hidden system} we want to track
+    \item We only get \textbf{noisy measurements} of it
+    \item System dynamics are \textbf{stochastic} (random)
+    \item We need \textbf{real-time estimates}
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+\begin{exampleblock}{Real Dilemma}
+\begin{itemize}
+    \item Measurements are noisy $\Rightarrow$ can't trust them 100\%
+    \item System is dynamic $\Rightarrow$ can't ignore them either
+    \item Need optimal balance between:
+    \begin{itemize}
+        \item Trusting physics/model
+        \item Trusting observations
+    \end{itemize}
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{alertblock}{The Kalman Filter Answer}
+\centering
+\Large \textbf{Recursively fuse predictions with measurements to get optimal state estimates}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Real-World Examples (1): GPS Navigation}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.9]
+    % Road
+    \draw[thick, gray] (-0.5, 0) -- (4.5, 0);
+    \draw[dashed, gray] (-0.5, 0.3) -- (4.5, 0.3);
+
+    % True car position
+    \filldraw[fill=darkblue, draw=black] (2.5, 0) circle (0.25) node[below=0.4cm] {True Position};
+
+    % Noisy GPS measurements
+    \filldraw[fill=red!70, opacity=0.6] (2.2, 0.5) circle (0.2) node[right=0.1cm] {GPS 1};
+    \filldraw[fill=red!70, opacity=0.6] (2.8, -0.4) circle (0.2) node[right=0.1cm] {GPS 2};
+    \filldraw[fill=red!70, opacity=0.6] (2.1, -0.2) circle (0.2) node[right=0.1cm] {GPS 3};
+
+    % Kalman estimate
+    \filldraw[fill=teal!70] (2.45, 0.15) circle (0.18) node[above=0.3cm, font=\small] {Kalman};
+
+    % Arrows showing uncertainty
+    \draw[->, red!60] (2.2, 0.5) -- (2.45, 0.15);
+    \draw[->, red!60] (2.8, -0.4) -- (2.45, 0.15);
+    \draw[->, red!60] (2.1, -0.2) -- (2.45, 0.15);
+\end{tikzpicture}
+
+\begin{itemize}
+    \item GPS gives positions with $\sim 10$ meter error
+    \item Kalman uses previous location + motion model
+    \item Result: smooth, accurate trajectory
+\end{itemize}
+
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.9]
+    \begin{axis}[
+        width=5cm, height=4cm,
+        xlabel={Time (s)},
+        ylabel={Error (m)},
+        grid=major,
+        legend pos=upper right,
+        ymin=0, ymax=12
+    ]
+    \addplot[color=red, mark=o] coordinates {
+        (0,10) (1,9) (2,8.5) (3,7.5) (4,6) (5,4.5)
+        (6,3) (7,2.5) (8,2) (9,1.8) (10,1.5)
+    };
+    \addlegendentry{GPS Only}
+
+    \addplot[color=teal, mark=square] coordinates {
+        (0,0.5) (1,0.6) (2,0.7) (3,0.65) (4,0.55) (5,0.5)
+        (6,0.48) (7,0.52) (8,0.49) (9,0.51) (10,0.5)
+    };
+    \addlegendentry{Kalman Filter}
+    \end{axis}
+\end{tikzpicture}
+
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Real-World Examples (2): Self-Driving Cars}
+
+\begin{columns}[T]
+\column{0.6\textwidth}
+
+\begin{block}{Sensor Fusion Challenge}
+\begin{itemize}
+    \item \textbf{LiDAR}: High accuracy, ~10cm error, slow update ($10$ Hz)
+    \item \textbf{Camera}: Visual recognition, but noisy position
+    \item \textbf{Radar}: Good velocity measurement, moderate position error
+    \item \textbf{Wheel odometry}: Biased but responsive ($100$ Hz)
+    \item \textbf{IMU}: Accelerometer data, drifts over time
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{alertblock}{The Problem}
+How do we combine 5 different sensors with different noise profiles and update rates into one best estimate of vehicle state?
+\end{alertblock}
+
+\column{0.4\textwidth}
+
+\begin{exampleblock}{Kalman Filter Solution}
+\small
+Each sensor reports confidence levels (covariances). Kalman filter:
+\begin{enumerate}
+    \item Predicts state using motion model
+    \item Weighs each measurement by confidence
+    \item Updates estimate optimally
+    \item Updates uncertainty for next step
+\end{enumerate}
+\end{exampleblock}
+
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Real-World Examples (3): Rocket & Moon Landing}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.8]
+    % Rocket
+    \draw[fill=red!70] (0, 0) -- (0.5, 1.5) -- (1, 0) -- cycle;
+    \draw[fill=darkblue] (0.2, 0.3) rectangle (0.8, 0.7);
+
+    % Landing zone
+    \draw[thick] (-2, -0.5) -- (2, -0.5);
+    \fill[gray!30] (-2, -0.5) -- (2, -0.5) -- (2, -1.5) -- (-2, -1.5);
+
+    % Trajectory
+    \draw[dashed, teal] (0, 0) .. controls (0.2, -0.3) and (0.5, -0.8) .. (0.2, -1);
+
+    % Uncertainty ellipses
+    \draw[red!50, dashed] (0, 0) ellipse (0.4 and 0.25);
+    \draw[teal, dashed] (0.2, -1) ellipse (0.15 and 0.1);
+\end{tikzpicture}
+
+\column{0.5\textwidth}
+
+\begin{block}{Apollo Guidance System}
+\begin{itemize}
+    \item Radar measurements have 100m+ error
+    \item Inertial navigation drifts
+    \item Cannot repeat mission if estimate is bad
+    \item Kalman filter critical for success
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Key Insight}
+Kalman filter was specifically invented by Rudolf Kalman in 1960 \textbf{for this exact problem}: combining noisy radar and inertial measurements for spacecraft navigation.
+\end{exampleblock}
+
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Core Idea: Prediction + Observation}
+
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    auto,
+    >=latex,
+    font=\normalsize
+]
+
+% Previous state
+\node[state, draw=darkblue, line width=2pt, minimum width=2.5cm, minimum height=0.8cm, fill=lightblue!20] (prev) {Previous Estimate \\ $\hat{x}_{t-1|t-1}$};
+
+% Prediction step
+\node[state, draw=teal, line width=2pt, right of=prev, minimum width=2.5cm, minimum height=0.8cm, fill=lightblue!20] (pred) {Prediction \\ $\hat{x}_{t|t-1}$};
+
+% Measurement
+\node[state, draw=accent, line width=2pt, above of=pred, minimum width=2.5cm, minimum height=0.8cm, fill=lightblue!20] (meas) {Measurement \\ $z_t$};
+
+% Updated estimate
+\node[state, draw=darkblue, line width=2pt, right of=pred, minimum width=2.5cm, minimum height=0.8cm, fill=lightblue!20] (upda) {Updated Estimate \\ $\hat{x}_{t|t}$};
+
+% Arrows
+\draw[->, line width=2pt, teal] (prev) -- node[above, font=\small] {Model} (pred);
+\draw[->, line width=2pt, accent] (meas) -- node[above left, font=\small] {Data} (upda);
+\draw[->, line width=2pt, darkblue] (pred) -- node[below, font=\small] {Combine} (upda);
+
+\end{tikzpicture}
+
+\vspace{1.5cm}
+
+\begin{columns}[T]
+\column{0.33\textwidth}
+\begin{block}{\small Prediction}
+\small Based on physics/prior dynamics
+\end{block}
+
+\column{0.33\textwidth}
+\begin{block}{\small Measurement}
+\small Based on noisy observation
+\end{block}
+
+\column{0.33\textwidth}
+\begin{block}{\small Result}
+\small Best of both worlds
+\end{block}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Visual Analogy: Lost in Fog}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Scenario}
+You're hiking in dense fog. You:
+\begin{enumerate}
+    \item Know your starting point
+    \item Know which direction to walk
+    \item Can measure your position (noisy GPS)
+    \item Periodically see a distant landmark
+\end{enumerate}
+\end{exampleblock}
+
+\pause
+
+\begin{block}{What do you do?}
+\begin{itemize}
+    \item Ignore GPS alone? (too noisy)
+    \item Ignore past motion? (unreliable)
+    \item \textbf{Combine them} intelligently
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.9]
+    % Fog
+    \fill[gray!20, opacity=0.3] (-2, -2) rectangle (2, 2);
+
+    % True position
+    \filldraw[fill=darkblue] (0.3, 0.3) circle (0.15);
+    \node[below] at (0.3, -0.15) {True Pos};
+
+    % Prior belief
+    \draw[teal, dashed, line width=2pt] (-0.5, -0.5) ellipse (0.6 and 0.4);
+    \node[below, color=teal] at (-0.5, -1.0) {Prior Belief};
+
+    % Measurement
+    \filldraw[fill=red!60] (-0.1, 0.7) circle (0.08);
+    \node[above, color=red] at (-0.1, 0.85) {Obs};
+
+    % Posterior
+    \draw[darkblue, solid, line width=2pt] (0.0, 0.0) ellipse (0.35 and 0.25);
+    \node[below, color=darkblue] at (0, -0.35) {Posterior Est};
+\end{tikzpicture}
+
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{alertblock}{The Kalman Insight}
+\centering
+Update your belief by weighting the prediction and observation based on their relative certainty.
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Why This Matters for Finance and Trading}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{The Financial Analogy}
+\begin{itemize}
+    \item \textbf{Hidden state}: "true" asset price or fundamental value
+    \item \textbf{Observation}: market-observed price (noisy)
+    \item \textbf{Dynamics}: mean-reverting process, trends
+    \item \textbf{Goal}: extract signal from noise
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{alertblock}{Market Microstructure}
+\begin{itemize}
+    \item Bid-ask spread (noise)
+    \item Temporary price impact
+    \item Information lags
+\end{itemize}
+\end{alertblock}
+
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.85]
+    \begin{axis}[
+        width=5.5cm, height=4cm,
+        xlabel={Time},
+        ylabel={Price},
+        grid=major,
+        legend pos=upper left,
+        ymin=95, ymax=105
+    ]
+    \addplot[color=red, mark=x, mark size=3] coordinates {
+        (0,100) (1,99.5) (2,101) (3,99.2) (4,100.8)
+        (5,100.1) (6,101.2) (7,100.3) (8,99.9) (9,100.5)
+    };
+    \addlegendentry{Observed (Noisy)}
+
+    \addplot[color=teal, smooth, line width=2pt] coordinates {
+        (0,100) (1,99.8) (2,99.9) (3,99.95) (4,100.1)
+        (5,100.15) (6,100.3) (7,100.35) (8,100.4) (9,100.45)
+    };
+    \addlegendentry{Kalman Filtered}
+
+    \addplot[color=darkblue, dashed, smooth, line width=1.5pt] coordinates {
+        (0,100) (1,100.1) (2,100.2) (3,100.3) (4,100.4)
+        (5,100.5) (6,100.6) (7,100.7) (8,100.8) (9,100.9)
+    };
+    \addlegendentry{True Trend}
+    \end{axis}
+\end{tikzpicture}
+
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Signal Extraction Problem in Markets}
+
+\begin{block}{Why Markets Are Hard}
+\begin{itemize}
+    \item Price $\neq$ Value (especially intraday)
+    \item Multiple competing forecasting models
+    \item Hidden factors (sentiment, liquidity, events)
+    \item Regime changes (bull market $\to$ bear market)
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Classical Approach}
+Simple moving average:
+$$\text{SMA}_t = \frac{1}{n}\sum_{i=0}^{n-1} P_{t-i}$$
+\begin{itemize}
+    \item Smooth but lags
+    \item Loses recent signal
+    \item Equal weighting (inefficient)
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{alertblock}{Kalman Filter Approach}
+Optimal filtering:
+$$\hat{x}_t = \hat{x}_{t|t-1} + K_t(z_t - H\hat{x}_{t|t-1})$$
+\begin{itemize}
+    \item Adaptive weighting
+    \item Uses explicit dynamics model
+    \item Minimizes mean-squared error
+\end{itemize}
+\end{alertblock}
+\end{columns}
+
+\end{frame}
+
+% ============================================================================
+% PART 2: MATHEMATICAL PREREQUISITES (Slides 16-25)
+% ============================================================================
+
+\begin{frame}
+\frametitle{Quick Review: Gaussian Distributions}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{Univariate Gaussian}
+$$\mathcal{N}(x | \mu, \sigma^2) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)$$
+
+\begin{itemize}
+    \item $\mu$: mean (location)
+    \item $\sigma^2$: variance (spread)
+    \item Fully characterized by 2 parameters
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.9]
+    \begin{axis}[
+        width=5cm, height=4cm,
+        xlabel={$x$},
+        ylabel={$p(x)$},
+        grid=major,
+        ymin=0, ymax=0.8
+    ]
+    \addplot[color=teal, line width=2pt, domain=-4:4, samples=100] {exp(-(x-0)^2/2)/sqrt(2*pi)};
+    \addplot[color=accent, line width=2pt, domain=-4:4, samples=100] {exp(-(x-0)^2/(2*4))/sqrt(2*pi*4)};
+    \addlegendentry{$\sigma^2=1$}
+    \addlegendentry{$\sigma^2=4$}
+    \end{axis}
+\end{tikzpicture}
+
+\end{columns}
+
+\vspace{1cm}
+
+\begin{block}{Multivariate Gaussian}
+$$\mathcal{N}(\mathbf{x} | \boldsymbol{\mu}, \boldsymbol{\Sigma}) = (2\pi)^{-n/2}|\boldsymbol{\Sigma}|^{-1/2} \exp\left(-\frac{1}{2}(\mathbf{x}-\boldsymbol{\mu})^T\boldsymbol{\Sigma}^{-1}(\mathbf{x}-\boldsymbol{\mu})\right)$$
+
+where $\boldsymbol{\Sigma}$ is the covariance matrix.
+\end{block}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Conditional Gaussians: The Crucial Property}
+
+\begin{alertblock}{Key Theorem for Kalman Filter}
+If $\mathbf{x}$ and $\mathbf{y}$ are jointly Gaussian with:
+$$\begin{pmatrix} \mathbf{x} \\ \mathbf{y} \end{pmatrix} \sim \mathcal{N}\left(\begin{pmatrix} \boldsymbol{\mu}_x \\ \boldsymbol{\mu}_y \end{pmatrix}, \begin{pmatrix} \boldsymbol{\Sigma}_{xx} & \boldsymbol{\Sigma}_{xy} \\ \boldsymbol{\Sigma}_{yx} & \boldsymbol{\Sigma}_{yy} \end{pmatrix}\right)$$
+
+Then the conditional distribution is also Gaussian:
+$$p(\mathbf{x}|\mathbf{y}) = \mathcal{N}(\mathbf{x} | \boldsymbol{\mu}_{x|y}, \boldsymbol{\Sigma}_{x|y})$$
+\end{alertblock}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{Conditional Mean}
+$$\boldsymbol{\mu}_{x|y} = \boldsymbol{\mu}_x + \boldsymbol{\Sigma}_{xy}\boldsymbol{\Sigma}_{yy}^{-1}(\mathbf{y} - \boldsymbol{\mu}_y)$$
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{Conditional Covariance}
+$$\boldsymbol{\Sigma}_{x|y} = \boldsymbol{\Sigma}_{xx} - \boldsymbol{\Sigma}_{xy}\boldsymbol{\Sigma}_{yy}^{-1}\boldsymbol{\Sigma}_{yx}$$
+\end{block}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Why This Matters}
+Gaussianity is preserved! If we start with Gaussian priors and likelihood, posterior is also Gaussian. Kalman filter tracks only means and covariances—analytical closed form!
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Linear Systems and Matrix Notation}
+
+\begin{block}{Linear Transformation of Gaussian}
+If $\mathbf{x} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ and $\mathbf{y} = A\mathbf{x} + \mathbf{b}$, then:
+$$\mathbf{y} \sim \mathcal{N}(A\boldsymbol{\mu} + \mathbf{b}, A\boldsymbol{\Sigma}A^T)$$
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Key Facts}
+\begin{itemize}
+    \item Linear transformation of Gaussian $\Rightarrow$ Gaussian
+    \item Covariance transforms as $\Sigma' = A\Sigma A^T$
+    \item This is \textbf{essential} for Kalman Filter derivation
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{block}{Matrix Notation Convention}
+\begin{itemize}
+    \item Vectors: $\mathbf{x}$, $\boldsymbol{\mu}$ (bold lowercase)
+    \item Matrices: $\mathbf{A}$, $\mathbf{P}$ (bold uppercase)
+    \item Scalars: $a$, $\lambda$ (regular)
+    \item Time subscript: $x_t$ (time $t$)
+    \item Conditioning: $P_{t|t}$ (known up to time $t$)
+\end{itemize}
+\end{block}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{block}{Matrix Dimensions}
+If state is $n$-dimensional and we have $m$ measurements:
+\begin{itemize}
+    \item State $\mathbf{x}_t \in \mathbb{R}^n$
+    \item Measurement $\mathbf{z}_t \in \mathbb{R}^m$
+    \item State transition $\mathbf{F} \in \mathbb{R}^{n \times n}$
+    \item Measurement matrix $\mathbf{H} \in \mathbb{R}^{m \times n}$
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{State-Space Models: The General Formulation}
+
+\begin{block}{Discrete-Time Linear State-Space Model}
+\vspace{0.3cm}
+\begin{itemize}
+    \item \textbf{State equation (system dynamics):}
+    $$\mathbf{x}_t = \mathbf{F}\mathbf{x}_{t-1} + \mathbf{B}\mathbf{u}_t + \mathbf{w}_t$$
+
+    \item \textbf{Observation equation (measurement model):}
+    $$\mathbf{z}_t = \mathbf{H}\mathbf{x}_t + \mathbf{v}_t$$
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{State Equation Terms}
+\begin{itemize}
+    \item $\mathbf{x}_t$: state (hidden)
+    \item $\mathbf{F}$: state transition matrix
+    \item $\mathbf{u}_t$: control input
+    \item $\mathbf{w}_t \sim \mathcal{N}(\mathbf{0}, \mathbf{Q})$: process noise
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{block}{Observation Equation Terms}
+\begin{itemize}
+    \item $\mathbf{z}_t$: measurement (observed)
+    \item $\mathbf{H}$: measurement matrix
+    \item $\mathbf{v}_t \sim \mathcal{N}(\mathbf{0}, \mathbf{R})$: measurement noise
+\end{itemize}
+\end{block}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{alertblock}{Assumptions for Kalman Filter}
+\begin{enumerate}
+    \item Process and measurement noise independent: $\mathbb{E}[\mathbf{w}_t \mathbf{v}_s^T] = 0$
+    \item Noises white (uncorrelated in time): $\mathbb{E}[\mathbf{w}_t \mathbf{w}_s^T] = \mathbf{Q}\delta_{ts}$
+    \item Model is linear in state and noise
+\end{enumerate}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Observable vs Hidden States}
+
+\begin{tikzpicture}[
+    node distance=2cm,
+    auto,
+    >=latex,
+    font=\normalsize
+]
+
+% Hidden state
+\node[draw=darkblue, line width=2pt, minimum width=2.5cm, minimum height=0.8cm, fill=lightblue!20] (hidden) {\textbf{Hidden State} $\mathbf{x}_t$};
+
+% Measurement
+\node[draw=accent, line width=2pt, below of=hidden, minimum width=2.5cm, minimum height=0.8cm, fill=lightblue!20] (meas) {\textbf{Observation} $\mathbf{z}_t$};
+
+% Arrow with noise
+\draw[->, line width=2pt] (hidden) -- node[right, font=\small] {$\mathbf{z}_t = \mathbf{H}\mathbf{x}_t + \mathbf{v}_t$} (meas);
+
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{Hidden States}
+\begin{itemize}
+    \item Not directly observed
+    \item Evolve according to dynamics
+    \item May be high-dimensional
+    \item Example: true asset price, velocity
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{Observations}
+\begin{itemize}
+    \item What we actually measure
+    \item May be noisy
+    \item Lower dimension than state
+    \item Example: market price with spread
+\end{itemize}
+\end{block}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{exampleblock}{Key Insight}
+We infer hidden state from observations. Dimension of $\mathbf{z}_t$ can be less than $\mathbf{x}_t$—partial observability is fine!
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Example: Stock Price as a Random Walk with Drift}
+
+\begin{block}{State-Space Formulation}
+\vspace{0.2cm}
+
+Let $\mathbf{x}_t = \begin{pmatrix} P_t \\ \mu_t \end{pmatrix}$ be price and trend.
+
+\textbf{State equation (geometric Brownian motion discretized):}
+$$\begin{pmatrix} P_t \\ \mu_t \end{pmatrix} = \begin{pmatrix} 1 & \Delta t \\ 0 & 1 \end{pmatrix} \begin{pmatrix} P_{t-1} \\ \mu_{t-1} \end{pmatrix} + \begin{pmatrix} w_t^{(P)} \\ w_t^{(\mu)} \end{pmatrix}$$
+
+\textbf{Observation equation:}
+$$z_t = \begin{pmatrix} 1 & 0 \end{pmatrix} \begin{pmatrix} P_t \\ \mu_t \end{pmatrix} + v_t$$
+
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{What's Hidden?}
+\begin{itemize}
+    \item True price $P_t$
+    \item Current drift $\mu_t$
+    \item Only observe noisy market price $z_t$
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{What Kalman Does}
+\begin{itemize}
+    \item Tracks both $P_t$ and $\mu_t$
+    \item Separates noise from signal
+    \item Updates drift estimate dynamically
+\end{itemize}
+\end{block}
+\end{columns}
+
+\end{frame}
+
+% ============================================================================
+% PART 3: THE KALMAN FILTER ALGORITHM (Slides 26-45)
+% ============================================================================
+
+\begin{frame}
+\frametitle{The Complete State-Space Model: Summary}
+
+\begin{block}{Two-Equation System}
+\vspace{0.3cm}
+
+\textbf{State/Process Equation:}
+$$\boxed{\mathbf{x}_t = \mathbf{F}\mathbf{x}_{t-1} + \mathbf{B}\mathbf{u}_t + \mathbf{w}_t}$$
+where $\mathbf{w}_t \sim \mathcal{N}(\mathbf{0}, \mathbf{Q})$
+
+\vspace{0.3cm}
+
+\textbf{Observation/Measurement Equation:}
+$$\boxed{\mathbf{z}_t = \mathbf{H}\mathbf{x}_t + \mathbf{v}_t}$$
+where $\mathbf{v}_t \sim \mathcal{N}(\mathbf{0}, \mathbf{R})$
+
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.33\textwidth}
+
+\begin{block}{\small System Matrices}
+\scriptsize
+\begin{itemize}
+    \item $\mathbf{F}$: transition
+    \item $\mathbf{H}$: measurement
+    \item $\mathbf{B}$: control
+\end{itemize}
+\end{block}
+
+\column{0.33\textwidth}
+
+\begin{block}{\small Noise Matrices}
+\scriptsize
+\begin{itemize}
+    \item $\mathbf{Q}$: process noise cov
+    \item $\mathbf{R}$: measurement noise cov
+\end{itemize}
+\end{block}
+
+\column{0.33\textwidth}
+
+\begin{block}{\small Variables}
+\scriptsize
+\begin{itemize}
+    \item $\mathbf{x}_t$: state
+    \item $\mathbf{z}_t$: observation
+    \item $\mathbf{u}_t$: control
+\end{itemize}
+\end{block}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{alertblock}{Core Assumption}
+All random variables are jointly Gaussian $\Rightarrow$ solution has closed form!
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Kalman Filter: Two-Step Cycle}
+
+\begin{block}{The Big Picture}
+The Kalman Filter iterates through two steps at each time $t$:
+\end{block}
+
+\begin{tikzpicture}[
+    node distance=2.5cm,
+    auto,
+    >=latex,
+    font=\large,
+    line width=2pt
+]
+
+% Step 1: Prediction
+\node[draw=teal, fill=lightblue!30, rectangle, minimum width=3cm, minimum height=1.2cm] (pred) {\textbf{PREDICT} \\ Propagate belief forward};
+
+% Step 2: Update
+\node[draw=accent, fill=lightblue!30, rectangle, right of=pred, minimum width=3cm, minimum height=1.2cm] (upd) {\textbf{UPDATE} \\ Incorporate measurement};
+
+% Next iteration
+\node[draw=darkblue, fill=lightblue!30, rectangle, below of=upd, minimum width=3cm, minimum height=1.2cm] (next) {\textbf{Next Time Step} $t+1$};
+
+% Arrows
+\draw[->] (pred) -- (upd) node[above, midway, font=\normalsize] {1};
+\draw[->] (upd) -- (next) node[right, midway, font=\normalsize] {2};
+\draw[->] (next) -- ($(pred.south)$) node[left, midway, font=\normalsize] {3};
+
+\end{tikzpicture}
+
+\vspace{1.5cm}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Prediction}
+Use \textbf{model} to estimate next state
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Update}
+Use \textbf{measurement} to correct estimate
+\end{exampleblock}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Prediction Step: Equations}
+
+\begin{block}{Predicted State Estimate}
+$$\boxed{\hat{\mathbf{x}}_{t|t-1} = \mathbf{F}\hat{\mathbf{x}}_{t-1|t-1} + \mathbf{B}\mathbf{u}_t}$$
+
+``Best guess of state $t$ given data up to $t-1$''
+
+Obtained by propagating previous estimate through state equation (no noise term, deterministic part only).
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{block}{Predicted Covariance Estimate}
+$$\boxed{\mathbf{P}_{t|t-1} = \mathbf{F}\mathbf{P}_{t-1|t-1}\mathbf{F}^T + \mathbf{Q}}$$
+
+\vspace{0.2cm}
+
+Uncertainty grows due to:
+\begin{itemize}
+    \item Propagation of previous uncertainty: $\mathbf{F}\mathbf{P}_{t-1|t-1}\mathbf{F}^T$
+    \item New process noise: $\mathbf{Q}$
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{exampleblock}{Interpretation}
+\begin{itemize}
+    \item $\hat{\mathbf{x}}_{t|t-1}$: prior mean (based only on model)
+    \item $\mathbf{P}_{t|t-1}$: prior covariance (uncertainty before seeing measurement)
+    \item Notation $t|t-1$ means: estimate at time $t$ conditioned on data $\{1, \ldots, t-1\}$
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Update Step: Equations (Part 1)}
+
+\begin{block}{Innovation (Measurement Residual)}
+$$\boxed{\mathbf{y}_t = \mathbf{z}_t - \mathbf{H}\hat{\mathbf{x}}_{t|t-1}}$$
+
+How much does the actual measurement differ from what we predicted?
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{block}{Innovation Covariance}
+$$\boxed{\mathbf{S}_t = \mathbf{H}\mathbf{P}_{t|t-1}\mathbf{H}^T + \mathbf{R}}$$
+
+Uncertainty in the innovation:
+\begin{itemize}
+    \item $\mathbf{H}\mathbf{P}_{t|t-1}\mathbf{H}^T$: uncertainty in predicted measurement space
+    \item $\mathbf{R}$: measurement noise uncertainty
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{exampleblock}{Intuition}
+\begin{itemize}
+    \item Large $\mathbf{S}_t$ $\Rightarrow$ innovation is noisy, don't trust it much
+    \item Small $\mathbf{S}_t$ $\Rightarrow$ innovation is clean, trust it more
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Update Step: Equations (Part 2)}
+
+\begin{block}{Kalman Gain}
+$$\boxed{\mathbf{K}_t = \mathbf{P}_{t|t-1}\mathbf{H}^T \mathbf{S}_t^{-1}}$$
+
+The Kalman gain is the \textbf{optimal weighting matrix}:
+\begin{itemize}
+    \item Weighs how much to trust the measurement relative to the prediction
+    \item Units: $[n \times m]$ where $n$ = state dim, $m$ = measurement dim
+    \item Derived from minimizing mean-squared estimation error
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Updated State Estimate}
+$$\boxed{\hat{\mathbf{x}}_{t|t} = \hat{\mathbf{x}}_{t|t-1} + \mathbf{K}_t \mathbf{y}_t}$$
+
+Updated estimate = Prediction + (Kalman Gain) $\times$ (Innovation)
+
+The correction is proportional to how far the measurement is from prediction.
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{block}{Updated Covariance Estimate}
+$$\boxed{\mathbf{P}_{t|t} = (\mathbf{I} - \mathbf{K}_t\mathbf{H})\mathbf{P}_{t|t-1}}$$
+
+Uncertainty \textbf{decreases} after seeing measurement (information gain).
+\end{block}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Visual Walkthrough: One Complete Iteration}
+
+\begin{tikzpicture}[scale=0.95]
+    % Axis
+    \draw[->, thick] (-0.5, 0) -- (10, 0) node[right] {State};
+    \draw[->, thick] (0, -0.5) -- (0, 5) node[above] {Probability};
+
+    % Step 1: Previous posterior
+    \draw[teal, fill=teal!20, line width=2pt] plot[smooth, domain=-1:1] (\x + 2, {3*exp(-3*\x^2)});
+    \node[below] at (2, -0.5) {$\hat{\mathbf{x}}_{t-1|t-1}$};
+
+    % Step 2: Prediction (widened)
+    \draw[darkblue, fill=darkblue!10, dashed, line width=2pt] plot[smooth, domain=-2:2] (\x + 5.5, {2*exp(-1.5*\x^2)});
+    \node[below] at (5.5, -0.5) {Prior: $\hat{\mathbf{x}}_{t|t-1}$};
+
+    % Step 3: Measurement
+    \filldraw[fill=red!60] (6, 3.5) circle (0.15) node[right] {$\mathbf{z}_t$};
+    \draw[red!50, dashed] plot[smooth, domain=-1.5:1.5] (\x + 6, {2.5*exp(-1.5*\x^2)});
+    \node[below] at (6, -0.5) {Observation};
+
+    % Step 4: Posterior (optimal blend)
+    \draw[accent, fill=accent!20, line width=2pt] plot[smooth, domain=-0.8:0.8] (\x + 8.5, {3.2*exp(-4*\x^2)});
+    \node[below] at (8.5, -0.5) {Posterior: $\hat{\mathbf{x}}_{t|t}$};
+
+    % Annotations
+    \draw[->, darkblue, thin] (2.2, 1) -- (5.2, 1) node[above, midway] {Predict};
+    \draw[->, red, thin] (6.2, 2) -- (8.2, 2) node[above, midway] {Update};
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\begin{columns}[T]
+\column{0.33\textwidth}
+\centering
+\small \textbf{Prior} \\
+Wide uncertainty \\
+Before measurement
+
+\column{0.33\textwidth}
+\centering
+\small \textbf{Likelihood} \\
+From observation \\
+$\mathbf{z}_t$
+
+\column{0.33\textwidth}
+\centering
+\small \textbf{Posterior} \\
+Narrower than either \\
+Optimal blend
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Kalman Gain: Intuitive Meaning}
+
+\begin{block}{Remember}
+$$\mathbf{K}_t = \mathbf{P}_{t|t-1}\mathbf{H}^T \mathbf{S}_t^{-1} = \mathbf{P}_{t|t-1}\mathbf{H}^T(\mathbf{H}\mathbf{P}_{t|t-1}\mathbf{H}^T + \mathbf{R})^{-1}$$
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{When $\mathbf{Q} \gg 0$ (High Process Noise)}
+\begin{itemize}
+    \item $\mathbf{P}_{t|t-1}$ is large
+    \item $\mathbf{K}_t$ is large
+    \item Trust measurement more
+    \item Follow observations closely
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{exampleblock}{When $\mathbf{R} \gg 0$ (High Measurement Noise)}
+\begin{itemize}
+    \item $\mathbf{S}_t$ is large
+    \item $\mathbf{K}_t$ is small
+    \item Trust prediction more
+    \item Smooth out noisy measurements
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{block}{Extreme Cases}
+\begin{itemize}
+    \item If $\mathbf{R} \to 0$ (perfect measurements): $\mathbf{K}_t \to \mathbf{H}^T(\mathbf{H}\mathbf{H}^T)^{-1}$ (least squares)
+    \item If $\mathbf{Q} \to 0$ (perfect model): $\mathbf{K}_t \to 0$ (ignore measurements)
+    \item If $\mathbf{P}_{t|t-1} \to 0$ (certain prediction): $\mathbf{K}_t \to 0$ (ignore measurements)
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Measurement Noise Effect: Large vs Small}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Large $\mathbf{R}$ (Noisy Measurements)}
+\begin{tikzpicture}[scale=0.85]
+    \begin{axis}[
+        width=5cm, height=4cm,
+        xlabel={Time},
+        ylabel={State},
+        grid=major,
+        ymin=-3, ymax=3
+    ]
+    \addplot[color=red, mark=x, mark size=4] coordinates {
+        (0,0) (1,1.5) (2,-1) (3,2) (4,-0.5)
+        (5,1.8) (6,-1.2) (7,1) (8,-0.3)
+    };
+    \addlegendentry{Observations (Noisy)}
+
+    \addplot[color=teal, smooth, line width=2pt] coordinates {
+        (0,0) (1,0.7) (2,0.2) (3,0.8) (4,0.2)
+        (5,0.9) (6,-0.1) (7,0.5) (8,0.1)
+    };
+    \addlegendentry{Kalman (Smooth)}
+    \end{axis}
+\end{tikzpicture}
+
+Kalman gain is \textbf{small} \\
+Predictions trusted more \\
+Result: smooth output
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Small $\mathbf{R}$ (Clean Measurements)}
+\begin{tikzpicture}[scale=0.85]
+    \begin{axis}[
+        width=5cm, height=4cm,
+        xlabel={Time},
+        ylabel={State},
+        grid=major,
+        ymin=-3, ymax=3
+    ]
+    \addplot[color=red, mark=x, mark size=4] coordinates {
+        (0,0) (1,0.2) (2,0.1) (3,0.25) (4,0.05)
+        (5,0.22) (6,-0.05) (7,0.15) (8,0.02)
+    };
+    \addlegendentry{Observations (Clean)}
+
+    \addplot[color=teal, smooth, line width=2pt] coordinates {
+        (0,0) (1,0.19) (2,0.1) (3,0.24) (4,0.05)
+        (5,0.21) (6,-0.04) (7,0.14) (8,0.02)
+    };
+    \addlegendentry{Kalman (Tracks Closely)}
+    \end{axis}
+\end{tikzpicture}
+
+Kalman gain is \textbf{large} \\
+Measurements trusted more \\
+Result: follows observations
+\end{exampleblock}
+\end{columns}
+
+\vspace{0.3cm}
+
+\begin{alertblock}{Key Insight}
+Kalman filter \textbf{automatically} tunes its behavior based on relative noise levels. Optimal trade-off emerges from the math!
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Steady-State Behavior}
+
+\begin{block}{Long-Term Kalman Gain}
+When $t \to \infty$, under certain conditions, the Kalman gain converges:
+$$\mathbf{K}_\infty = \lim_{t \to \infty} \mathbf{K}_t$$
+
+This happens when the system is stable and the covariance matrices $\mathbf{P}_{t|t}$ converge.
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Steady-State Interpretation}
+\begin{itemize}
+    \item Filter "learns" optimal balance
+    \item Can precompute steady-state gain
+    \item Great for real-time systems
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{block}{Computational Benefit}
+Instead of updating covariance $\mathbf{P}_t$ every step, use constant $\mathbf{K}_\infty$:
+$$\hat{\mathbf{x}}_t \approx \mathbf{F}\hat{\mathbf{x}}_{t-1} + \mathbf{K}_\infty(\mathbf{z}_t - \mathbf{H}\mathbf{F}\hat{\mathbf{x}}_{t-1})$$
+
+Much faster!
+\end{block}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{tikzpicture}
+    \begin{axis}[
+        width=7cm, height=4cm,
+        xlabel={Time Step $t$},
+        ylabel={Kalman Gain $K_t$},
+        grid=major,
+        ymin=0, ymax=0.6
+    ]
+    \addplot[color=teal, line width=2pt] coordinates {
+        (0,0.1) (1,0.25) (2,0.35) (3,0.4) (4,0.42) (5,0.43)
+        (6,0.435) (7,0.4335) (8,0.433) (9,0.433) (10,0.433)
+    };
+    \addplot[color=accent, dashed, line width=2pt] coordinates {
+        (4,0.433) (10,0.433)
+    };
+    \node[above] at (7, 0.45) {Converges to $K_\infty$};
+    \end{axis}
+\end{tikzpicture}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Concrete Numerical Example (Setup)}
+
+\begin{block}{Simple 1D Tracking Problem}
+\begin{itemize}
+    \item State: position $x_t$ on a line
+    \item Dynamics: constant velocity model with $\Delta t = 1$:
+    $$x_t = x_{t-1} + \text{noise}$$
+    \item Observation: noisy GPS measurement
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Parameters}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+    \item $\mathbf{F} = 1$ (position follows position)
+    \item $\mathbf{H} = 1$ (measure position directly)
+    \item $Q = 0.01$ (low process noise)
+    \item $R = 1.0$ (high measurement noise)
+\end{itemize}
+
+\column{0.5\textwidth}
+\begin{itemize}
+    \item Initial $\hat{x}_{0|0} = 0$
+    \item Initial $P_{0|0} = 1$ (uncertain)
+    \item True position: constant $x^* = 0$
+    \item Measurements: $z_t \sim \mathcal{N}(0, 1)$
+\end{itemize}
+\end{columns}
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Scenario}
+GPS signal drifts around true position. How does Kalman track it?
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Concrete Numerical Example (First Iteration)}
+
+\begin{block}{Time $t=1$: Prediction}
+$$\hat{x}_{1|0} = F \cdot \hat{x}_{0|0} = 1 \cdot 0 = 0$$
+$$P_{1|0} = F \cdot P_{0|0} \cdot F + Q = 1 \cdot 1 \cdot 1 + 0.01 = 1.01$$
+\end{block}
+
+\pause
+
+\begin{block}{Time $t=1$: Observation}
+Suppose GPS reports $z_1 = 0.8$ (true position is 0)
+\end{block}
+
+\pause
+
+\begin{block}{Time $t=1$: Update}
+Innovation: $y_1 = z_1 - H\hat{x}_{1|0} = 0.8 - 1 \cdot 0 = 0.8$
+
+Innovation covariance: $S_1 = H \cdot P_{1|0} \cdot H + R = 1 \cdot 1.01 \cdot 1 + 1.0 = 2.01$
+
+Kalman gain: $K_1 = \frac{P_{1|0} \cdot H}{S_1} = \frac{1.01 \cdot 1}{2.01} = 0.502$
+
+Updated state: $\hat{x}_{1|1} = \hat{x}_{1|0} + K_1 \cdot y_1 = 0 + 0.502 \cdot 0.8 = 0.402$
+
+Updated covariance: $P_{1|1} = (1 - K_1 \cdot H) \cdot P_{1|0} = (1 - 0.502) \cdot 1.01 = 0.505$
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{alertblock}{Interpretation}
+\begin{itemize}
+    \item We moved from $0$ to $0.402$ (toward measurement $0.8$, but didn't go all the way)
+    \item Uncertainty reduced from $1.01$ to $0.505$ (we learned something)
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Concrete Numerical Example (Next Iterations)}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ccccccc}
+\toprule
+$t$ & $z_t$ & $\hat{x}_{t|t-1}$ & $P_{t|t-1}$ & $K_t$ & $\hat{x}_{t|t}$ & $P_{t|t}$ \\
+\midrule
+0 & — & 0.000 & 1.000 & — & 0.000 & 1.000 \\
+1 & 0.80 & 0.000 & 1.010 & 0.502 & 0.402 & 0.505 \\
+2 & -0.21 & 0.402 & 0.515 & 0.340 & 0.280 & 0.338 \\
+3 & 0.45 & 0.280 & 0.348 & 0.258 & 0.326 & 0.261 \\
+4 & 1.05 & 0.326 & 0.271 & 0.213 & 0.549 & 0.214 \\
+5 & -0.32 & 0.549 & 0.224 & 0.183 & 0.380 & 0.183 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Observations}
+\begin{itemize}
+    \item Kalman gain decreases: $K_1 = 0.502 \to K_5 = 0.183$
+    \item Why? Uncertainty decreases as we collect data
+    \item Filter becomes more confident in predictions
+    \item Still adapts to measurements (doesn't ignore them)
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Concrete Numerical Example (Visualization)}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.95]
+    \begin{axis}[
+        width=5.5cm, height=4cm,
+        xlabel={Time},
+        ylabel={Position},
+        grid=major,
+        ymin=-2, ymax=2,
+        legend pos=upper right,
+        legend cell align=left
+    ]
+    \addplot[color=red, mark=o, thick] coordinates {
+        (0,0) (1,0.8) (2,-0.21) (3,0.45) (4,1.05) (5,-0.32)
+    };
+    \addlegendentry{Observations $z_t$}
+
+    \addplot[color=teal, mark=square, thick] coordinates {
+        (0,0) (1,0.402) (2,0.280) (3,0.326) (4,0.549) (5,0.380)
+    };
+    \addlegendentry{Kalman Est. $\hat{x}_{t|t}$}
+
+    \addplot[color=darkblue, dashed, thick] coordinates {
+        (0,0) (1,0) (2,0) (3,0) (4,0) (5,0)
+    };
+    \addlegendentry{True Position}
+    \end{axis}
+\end{tikzpicture}
+
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.95]
+    \begin{axis}[
+        width=5.5cm, height=4cm,
+        xlabel={Time},
+        ylabel={Uncertainty $P_{t|t}$},
+        grid=major,
+        ymin=0, ymax=1.2,
+        legend pos=upper right
+    ]
+    \addplot[color=accent, mark=diamond, thick] coordinates {
+        (0,1.0) (1,0.505) (2,0.338) (3,0.261) (4,0.214) (5,0.183)
+    };
+    \addlegendentry{Covariance}
+    \end{axis}
+\end{tikzpicture}
+
+\end{columns}
+
+\vspace{0.3cm}
+
+\begin{alertblock}{Key Takeaways}
+\begin{itemize}
+    \item Kalman estimate (teal) is smoother than observations (red)
+    \item Uncertainty monotonically decreases—we're learning!
+    \item Approach would converge to steady state around $P_\infty \approx 0.15$
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Kalman Filter Algorithm: Complete Summary}
+
+\begin{block}{\textbf{Predict Step:}}
+\vspace{0.2cm}
+\begin{align}
+\hat{\mathbf{x}}_{t|t-1} &= \mathbf{F}\hat{\mathbf{x}}_{t-1|t-1} + \mathbf{B}\mathbf{u}_t \\
+\mathbf{P}_{t|t-1} &= \mathbf{F}\mathbf{P}_{t-1|t-1}\mathbf{F}^T + \mathbf{Q}
+\end{align}
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{block}{\textbf{Update Step:}}
+\vspace{0.2cm}
+\begin{align}
+\mathbf{y}_t &= \mathbf{z}_t - \mathbf{H}\hat{\mathbf{x}}_{t|t-1} \\
+\mathbf{S}_t &= \mathbf{H}\mathbf{P}_{t|t-1}\mathbf{H}^T + \mathbf{R} \\
+\mathbf{K}_t &= \mathbf{P}_{t|t-1}\mathbf{H}^T\mathbf{S}_t^{-1} \\
+\hat{\mathbf{x}}_{t|t} &= \hat{\mathbf{x}}_{t|t-1} + \mathbf{K}_t\mathbf{y}_t \\
+\mathbf{P}_{t|t} &= (\mathbf{I} - \mathbf{K}_t\mathbf{H})\mathbf{P}_{t|t-1}
+\end{align}
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{alertblock}{These 7 equations are the entire Kalman filter!}
+\centering
+Master them, and you can implement any application.
+\end{alertblock}
+
+\end{frame}
+
+% ============================================================================
+% PART 4: CONNECTION TO HIDDEN MARKOV MODELS (Slides 46-52)
+% ============================================================================
+
+\begin{frame}
+\frametitle{What is a Hidden Markov Model?}
+
+\begin{block}{HMM Definition}
+A hidden Markov model (HMM) is a probabilistic model where:
+\begin{itemize}
+    \item Hidden state $s_t$ is discrete (finitely many values)
+    \item State evolves Markovian: $p(s_t | s_{t-1}, s_{t-2}, \ldots) = p(s_t | s_{t-1})$
+    \item Observations $o_t$ depend only on current state: $p(o_t | s_t, s_{t-1}, \ldots) = p(o_t | s_t)$
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Transition Model}
+Probability matrix $\mathbf{T}$:
+$$T_{ij} = P(s_t = j | s_{t-1} = i)$$
+
+Rows sum to 1 (stochastic matrix).
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Emission Model}
+Likelihood of observing $o_t$:
+$$\mathbf{E}_{s_t}(o_t) = P(o_t | s_t)$$
+
+Maps hidden state to observation distribution.
+\end{exampleblock}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{block}{Graphical Model}
+\centering
+\begin{tikzpicture}
+    \node[circle, draw, minimum size=0.6cm] (s1) {$s_1$};
+    \node[circle, draw, minimum size=0.6cm, right of=s1, node distance=1.5cm] (s2) {$s_2$};
+    \node[circle, draw, minimum size=0.6cm, right of=s2, node distance=1.5cm] (s3) {$s_3$};
+
+    \node[circle, draw, minimum size=0.6cm, below of=s1] (o1) {$o_1$};
+    \node[circle, draw, minimum size=0.6cm, below of=s2] (o2) {$o_2$};
+    \node[circle, draw, minimum size=0.6cm, below of=s3] (o3) {$o_3$};
+
+    \draw[->, thick] (s1) -- (s2) -- (s3);
+    \draw[->, thick] (s1) -- (o1);
+    \draw[->, thick] (s2) -- (o2);
+    \draw[->, thick] (s3) -- (o3);
+\end{tikzpicture}
+\end{block}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Discrete States vs Continuous States}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Hidden Markov Model}}
+\begin{itemize}
+    \item State: discrete (e.g., $\{0, 1, 2\}$)
+    \item Transition: matrix $\mathbf{T}$
+    \item Inference: forward algorithm (DP)
+    \item Example: regime detection (bull/bear/neutral)
+\end{itemize}
+
+State space is finite $\Rightarrow$ can enumerate all possibilities.
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Kalman Filter}}
+\begin{itemize}
+    \item State: continuous (e.g., $\mathbb{R}^n$)
+    \item Transition: matrix $\mathbf{F}$ + Gaussian noise
+    \item Inference: analytical (closed form)
+    \item Example: position tracking, asset pricing
+\end{itemize}
+
+State space is continuous $\Rightarrow$ need parametric distributions.
+\end{block}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{alertblock}{Fundamental Difference}
+\begin{itemize}
+    \item HMM: exact inference via dynamic programming (finite computation)
+    \item Kalman: approximate inference via Gaussian assumptions (analytical)
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{HMM Forward Algorithm ↔ Kalman Prediction}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{HMM Forward Algorithm}}
+\small
+Compute $\alpha_t(j) = P(o_1, \ldots, o_t, s_t = j)$
+
+\textbf{Recurrence:}
+$$\alpha_t(j) = \mathbf{E}_j(o_t) \sum_i \mathbf{T}_{ij} \alpha_{t-1}(i)$$
+
+\begin{enumerate}
+    \item Propagate belief forward
+    \item Multiply by observation likelihood
+\end{enumerate}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Kalman Prediction}}
+\small
+Propagate $(\hat{\mathbf{x}}_{t|t-1}, \mathbf{P}_{t|t-1})$
+
+\textbf{Equations:}
+\begin{align}
+\hat{\mathbf{x}}_{t|t-1} &= \mathbf{F}\hat{\mathbf{x}}_{t-1|t-1} \\
+\mathbf{P}_{t|t-1} &= \mathbf{F}\mathbf{P}_{t-1|t-1}\mathbf{F}^T + \mathbf{Q}
+\end{align}
+
+Same idea: propagate uncertainty forward through dynamics.
+\end{block}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{alertblock}{Conceptual Parallel}
+Both maintain a probability distribution over state at each time:
+\begin{itemize}
+    \item HMM: discrete distribution over $m$ states
+    \item Kalman: Gaussian distribution over $\mathbb{R}^n$
+\end{itemize}
+
+Prediction step is the same concept in both!
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{HMM Viterbi ↔ Kalman Smoothing}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{HMM Viterbi}}
+\small
+Find most likely state sequence:
+$$s^* = \arg\max_s P(s_1, \ldots, s_T | o_1, \ldots, o_T)$$
+
+Backward pass: retrace path to recover optimal sequence.
+
+\begin{itemize}
+    \item Uses all observations
+    \item Finds mode (best single path)
+    \item Offline algorithm
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Kalman Smoothing}}
+\small
+Estimate state using future observations:
+$$\hat{\mathbf{x}}_{t|T} = \text{E}[\mathbf{x}_t | \mathbf{z}_{1:T}]$$
+
+Forward-backward (RTS smoother):
+\begin{enumerate}
+    \item Forward pass: Kalman filter
+    \item Backward pass: propagate corrections
+\end{enumerate}
+
+\begin{itemize}
+    \item Uses all observations
+    \item Finds mean (optimal in MSE sense)
+    \item Offline algorithm
+\end{itemize}
+\end{block}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{alertblock}{Philosophical Parallel}
+When we have all data, we can do better than online filtering. Both HMM Viterbi and Kalman smoothing exploit this!
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{When to Use HMM vs Kalman Filter}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Aspect} & \textbf{HMM} & \textbf{Kalman} \\
+\midrule
+State space & Discrete (finite) & Continuous $(\mathbb{R}^n)$ \\
+Dynamics & Markov matrix & Linear Gaussian \\
+Observation & Any distribution & Linear Gaussian \\
+Inference & Exact (DP) & Analytical (closed-form) \\
+Online? & Yes & Yes \\
+Offline? & Yes (Viterbi) & Yes (RTS smoother) \\
+Scalability & $O(m^2 T)$ ($m$ states) & $O(n^3 T)$ ($n$ dimension) \\
+\midrule
+Best for & Discrete regimes & Continuous tracking \\
+\midrule
+\end{tabular}
+\end{table}
+
+\pause
+
+\begin{exampleblock}{Practical Guidance}
+\begin{itemize}
+    \item \textbf{Use HMM} when states are inherently discrete (market regime: bull/bear/sideways)
+    \item \textbf{Use Kalman} when states are continuous (asset price, volatility)
+    \item \textbf{Use both} for hybrid models (e.g., regime-switching Kalman filter)
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Regime Detection with HMM in Finance}
+
+\begin{block}{Example: Market Regime Detection}
+States: $s_t \in \{\text{Bull}, \text{Bear}, \text{Sideways}\}$
+
+Observations: Daily returns $r_t$
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Emission Model}
+\small
+\begin{itemize}
+    \item Bull: $r_t \sim \mathcal{N}(0.001, 0.01^2)$ (positive drift)
+    \item Bear: $r_t \sim \mathcal{N}(-0.001, 0.02^2)$ (negative, volatile)
+    \item Sideways: $r_t \sim \mathcal{N}(0, 0.015^2)$ (zero drift)
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Transition Model}
+$$\mathbf{T} = \begin{pmatrix}
+0.90 & 0.05 & 0.05 \\
+0.03 & 0.90 & 0.07 \\
+0.10 & 0.10 & 0.80
+\end{pmatrix}$$
+
+Diagonal dominance: states are sticky (persistence).
+\end{exampleblock}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{alertblock}{Application}
+\begin{itemize}
+    \item Feed returns to HMM forward algorithm
+    \item Get posterior $P(s_t = \text{Bull} | r_1, \ldots, r_t)$
+    \item Trade based on detected regime (e.g., aggressive in Bull, defensive in Bear)
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+
+% ============================================================================
+% PART 5: FINANCIAL APPLICATIONS (Slides 53-65)
+% ============================================================================
+
+\begin{frame}
+\frametitle{Dynamic Hedge Ratio Estimation}
+
+\begin{block}{The Problem: Time-Varying Hedge}
+Two correlated assets (e.g., Stock S and ETF E):
+\begin{itemize}
+    \item Correlation changes over time
+    \item Classical OLS assumes constant hedge ratio
+    \item Need adaptive estimation
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{State-Space Formulation}
+\vspace{0.2cm}
+
+\textbf{State:} $x_t = \beta_t$ (hedge ratio)
+
+\textbf{State equation (random walk for $\beta$):}
+$$\beta_t = \beta_{t-1} + w_t, \quad w_t \sim \mathcal{N}(0, Q)$$
+
+\textbf{Observation equation:}
+$$r_S^{(t)} = \beta_t r_E^{(t)} + v_t, \quad v_t \sim \mathcal{N}(0, R)$$
+
+where $r_S^{(t)}$ and $r_E^{(t)}$ are returns on stock and ETF.
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{alertblock}{Benefit}
+\begin{itemize}
+    \item Kalman filter estimates $\beta_t$ online
+    \item Adapts to changing market conditions
+    \item Provides confidence intervals (from $\mathbf{P}_t$)
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Time-Varying Beta (CAPM)}
+
+\begin{block}{Classical CAPM}
+$$r_t = \alpha + \beta r_m^{(t)} + \epsilon_t$$
+
+where $\beta$ is assumed constant. But is it?
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Dynamic CAPM}
+Allow $\beta_t$ to evolve:
+
+\begin{align}
+\beta_t &= \beta_{t-1} + w_t \\
+r_t &= \alpha + \beta_t r_m^{(t)} + \epsilon_t
+\end{align}
+
+Kalman filter estimates time-varying $\beta_t$.
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.9]
+    \begin{axis}[
+        width=5cm, height=3.5cm,
+        xlabel={Time},
+        ylabel={Beta},
+        grid=major,
+        ymin=0.5, ymax=1.5,
+        legend pos=upper right
+    ]
+    \addplot[color=darkblue, dashed, line width=1.5pt] coordinates {
+        (0,1.0) (1,1.0) (2,1.0) (3,1.0)
+        (4,1.0) (5,1.0) (6,1.0)
+    };
+    \addlegendentry{OLS (Constant)}
+
+    \addplot[color=teal, smooth, line width=2pt] coordinates {
+        (0,1.0) (1,1.05) (2,1.12) (3,1.08)
+        (4,0.98) (5,0.85) (6,0.80)
+    };
+    \addlegendentry{Kalman (Dynamic)}
+    \end{axis}
+\end{tikzpicture}
+
+\end{columns}
+
+\vspace{0.3cm}
+
+\begin{alertblock}{Why It Matters}
+\begin{itemize}
+    \item Defensive stocks: $\beta < 1$ (stable)
+    \item Growth stocks: $\beta > 1$ (volatile)
+    \item Beta drifts with company lifecycle
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Pairs Trading with Kalman Filter}
+
+\begin{block}{The Pairs Trading Setup}
+\begin{itemize}
+    \item Identify two cointegrated assets (long-term relationship)
+    \item Short the overvalued one, long the undervalued one
+    \item Profit from mean reversion
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{State-Space Model}
+\vspace{0.2cm}
+
+\textbf{State:} Hidden spread $x_t = P_1^{(t)} - \gamma_t P_2^{(t)}$ (hedged value)
+
+\textbf{Dynamics (mean-reverting):}
+$$x_t = \mu + \rho(x_{t-1} - \mu) + w_t$$
+
+\textbf{Observation:}
+$$z_t = x_t + v_t$$
+
+where $v_t$ is market microstructure noise.
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Trading Rule}
+\begin{itemize}
+    \item If $\hat{x}_{t|t} > \mu + 2\sigma$: spread is wide (mean-reverting $\Rightarrow$ sell)
+    \item If $\hat{x}_{t|t} < \mu - 2\sigma$: spread is tight (mean-reverting $\Rightarrow$ buy)
+    \item Exit when spread returns to mean
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Spread Tracking and Mean Reversion}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{tikzpicture}[scale=0.95]
+    \begin{axis}[
+        width=5.5cm, height=4cm,
+        xlabel={Time},
+        ylabel={Spread},
+        grid=major,
+        legend pos=upper right
+    ]
+    \addplot[color=red, mark=x, mark size=3, opacity=0.7] coordinates {
+        (0,0) (1,0.5) (2,1.1) (3,0.8) (4,1.3)
+        (5,0.6) (6,-0.2) (7,-0.8) (8,-0.4) (9,0.1) (10,0.3)
+    };
+    \addlegendentry{Observed}
+
+    \addplot[color=teal, smooth, line width=2pt] coordinates {
+        (0,0) (1,0.4) (2,0.85) (3,0.7) (4,0.95)
+        (5,0.5) (6,-0.1) (7,-0.5) (8,-0.25) (9,0.05) (10,0.15)
+    };
+    \addlegendentry{Kalman Est.}
+
+    \addplot[color=darkblue, dashed, line width=1.5pt] coordinates {
+        (0,0) (1,0) (2,0) (3,0) (4,0) (5,0) (6,0) (7,0) (8,0) (9,0) (10,0)
+    };
+    \addlegendentry{Mean}
+    \end{axis}
+\end{tikzpicture}
+
+\column{0.5\textwidth}
+
+\begin{block}{Why Kalman for Spreads?}
+\begin{itemize}
+    \item Spread is not directly observable
+    \item Individual prices noisy, spread even noisier
+    \item Kalman separates signal from noise
+\end{itemize}
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Example}
+\small
+\begin{itemize}
+    \item Long asset A, short asset B
+    \item Spread = Price A - hedge ratio $\times$ Price B
+    \item Hedge ratio may drift due to changing correlation
+    \item Kalman adapts both spread estimate and hedge ratio
+\end{itemize}
+\end{exampleblock}
+
+\end{block}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Cointegration Refresher}
+
+\begin{block}{Definition}
+Two series $X_t$ and $Y_t$ are cointegrated if:
+\begin{enumerate}
+    \item Both are I(1) (integrated of order 1, i.e., non-stationary)
+    \item There exists a linear combination that is I(0) (stationary)
+\end{enumerate}
+
+$$Y_t = \beta X_t + u_t, \quad u_t \sim I(0)$$
+\end{block}
+
+\pause
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Economic Meaning}
+\begin{itemize}
+    \item Long-term equilibrium relationship
+    \item Deviations are temporary
+    \item Mean-reverting spreads
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+
+\begin{exampleblock}{Testing}
+\begin{itemize}
+    \item Johansen cointegration test
+    \item Engle-Granger two-step
+    \item ADF test on residuals
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{alertblock}{For Trading}
+If $X_t$ and $Y_t$ cointegrated, the spread $u_t = Y_t - \beta X_t$ is mean-reverting $\Rightarrow$ pairs trading opportunity!
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Kalman Filter for Online Cointegration Estimation}
+
+\begin{block}{The Challenge}
+Classical cointegration tests require knowing $\beta$ in advance. But we want to:
+\begin{itemize}
+    \item Estimate $\beta$ online
+    \item Adapt as market conditions change
+    \item Get confidence intervals
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Kalman Solution}
+\vspace{0.2cm}
+
+\textbf{State:} $\beta_t$ (cointegration coefficient)
+
+\textbf{State equation (random walk):}
+$$\beta_t = \beta_{t-1} + w_t$$
+
+\textbf{Observation:}
+$$Y_t = \beta_t X_t + v_t$$
+
+This is the same as the hedge ratio problem!
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Interpretation}
+\begin{itemize}
+    \item Each time step, Kalman updates estimate of $\beta_t$
+    \item Covariance $\mathbf{P}_t$ shrinks as we collect data
+    \item Can track drifting cointegration relationships
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Entry/Exit Signals from Kalman Output}
+
+\begin{block}{Using the Kalman Estimate}
+\vspace{0.2cm}
+
+Once we estimate the spread $\hat{s}_t = Y_t - \hat{\beta}_t X_t$:
+
+\begin{itemize}
+    \item Mean: $\hat{\mu}_t$ (running estimate)
+    \item Volatility: $\hat{\sigma}_t$ (from Kalman covariance)
+\end{itemize}
+
+Define standardized spread:
+$$z_t = \frac{\hat{s}_t - \hat{\mu}_t}{\hat{\sigma}_t}$$
+\end{block}
+
+\pause
+
+\begin{block}{Trading Rules}
+\vspace{0.2cm}
+
+\begin{itemize}
+    \item \textbf{Entry signal:} $|z_t| > 2$ (spread is 2 std devs from mean)
+    \item \textbf{Position:} If $z_t > 2$, short spread; if $z_t < -2$, long spread
+    \item \textbf{Exit signal:} $|z_t| < 0.5$ (spread returned to mean) or $|z_t| > 3$ (stop loss)
+    \item \textbf{Maximum hold time:} Exit if position open for $> 20$ days
+\end{itemize}
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Key Advantage}
+Signals are adaptive to current market conditions (because Kalman adapts $\mu_t$, $\sigma_t$, and $\beta_t$).
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Comparison: Rolling OLS vs Kalman Filter}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Rolling OLS}}
+\begin{itemize}
+    \item Fit OLS on window of last $n$ days
+    \item Simple to implement
+    \item All data in window weighted equally
+    \item Discontinuous at window boundaries
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Kalman Filter}}
+\begin{itemize}
+    \item Optimal in MSE sense
+    \item Exponential weighting (recent more important)
+    \item Continuous uncertainty estimates
+    \item Theoretically founded
+\end{itemize}
+\end{block}
+\end{columns}
+
+\vspace{1cm}
+
+\begin{tikzpicture}
+    \begin{axis}[
+        width=8cm, height=4cm,
+        xlabel={Time},
+        ylabel={Estimated Beta},
+        grid=major,
+        legend pos=center,
+        ymin=0.8, ymax=1.4
+    ]
+    \addplot[color=red, mark=o, line width=2pt, opacity=0.7] coordinates {
+        (0,1.0) (1,1.05) (2,1.15) (3,1.2) (4,1.12) (5,1.02)
+        (6,0.95) (7,0.88) (8,0.92) (9,1.0)
+    };
+    \addlegendentry{Rolling OLS}
+
+    \addplot[color=teal, smooth, line width=2.5pt] coordinates {
+        (0,1.0) (1,1.04) (2,1.10) (3,1.16) (4,1.15)
+        (5,1.08) (6,0.98) (7,0.90) (8,0.91) (9,0.98)
+    };
+    \addlegendentry{Kalman Filter}
+    \end{axis}
+\end{tikzpicture}
+
+\vspace{0.3cm}
+
+\begin{exampleblock}{Visual Difference}
+Kalman filter (teal) is smoother and more responsive than rolling OLS (red).
+\end{exampleblock}
+
+\end{frame}
+
+% ============================================================================
+% PART 6: IMPLEMENTATION & PRACTICAL TIPS (Slides 66-75)
+% ============================================================================
+
+\begin{frame}[fragile]
+\frametitle{Python Code for Basic Kalman Filter}
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\small]
+import numpy as np
+
+class KalmanFilter:
+    def __init__(self, F, H, Q, R, x0, P0):
+        self.F = F        # State transition
+        self.H = H        # Measurement matrix
+        self.Q = Q        # Process noise covariance
+        self.R = R        # Measurement noise covariance
+        self.x = x0       # Initial state
+        self.P = P0       # Initial covariance
+
+    def predict(self, u=None):
+        # Predicted state
+        self.x = self.F @ self.x + (self.B @ u if u is not None else 0)
+        # Predicted covariance
+        self.P = self.F @ self.P @ self.F.T + self.Q
+
+    def update(self, z):
+        # Innovation
+        y = z - self.H @ self.x
+        # Innovation covariance
+        S = self.H @ self.P @ self.H.T + self.R
+        # Kalman gain
+        K = self.P @ self.H.T @ np.linalg.inv(S)
+        # Update state
+        self.x = self.x + K @ y
+        # Update covariance
+        self.P = (np.eye(len(self.x)) - K @ self.H) @ self.P
+
+    def filter_step(self, z, u=None):
+        self.predict(u)
+        self.update(z)
+        return self.x.copy()
+\end{lstlisting}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Using the Kalman Filter in Practice}
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\small]
+# Setup (1D position tracking)
+F = np.array([[1.0]])  # Constant position model
+H = np.array([[1.0]])  # Measure position directly
+Q = np.array([[0.01]])  # Low process noise
+R = np.array([[1.0]])   # High measurement noise
+
+# Initialize filter
+kf = KalmanFilter(F, H, Q, R,
+                  x0=np.array([0.0]),
+                  P0=np.array([[1.0]]))
+
+# Generate simulated data
+measurements = np.random.normal(0, 1, 100)
+
+# Run filter
+estimates = []
+for z in measurements:
+    x_est = kf.filter_step(np.array([z]))
+    estimates.append(x_est[0])
+
+# Plot results
+import matplotlib.pyplot as plt
+plt.plot(measurements, 'r.', label='Measurements')
+plt.plot(estimates, 'b-', label='Kalman Estimates')
+plt.legend()
+plt.show()
+\end{lstlisting}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Choosing Q and R Matrices}
+
+\begin{block}{Process Noise Covariance $\mathbf{Q}$}
+\vspace{0.2cm}
+
+Represents uncertainty in the model (how much state can change unexpectedly):
+
+\begin{itemize}
+    \item \textbf{Large $\mathbf{Q}$}: Trust measurements more, follow observations closely
+    \item \textbf{Small $\mathbf{Q}$}: Trust model more, smooth output
+    \item \textbf{Tuning}: Start with $Q = \text{Var}(\Delta x)$ (empirical state change variance)
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Measurement Noise Covariance $\mathbf{R}$}
+\vspace{0.2cm}
+
+Represents uncertainty in measurements:
+
+\begin{itemize}
+    \item \textbf{Large $\mathbf{R}$}: Measurements are noisy, average them more
+    \item \textbf{Small $\mathbf{R}$}: Measurements are accurate, follow them closely
+    \item \textbf{Tuning}: $R = \text{Var}(\text{measurement error})$ (from sensor specs or empirical)
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{exampleblock}{Practical Approach}
+\begin{enumerate}
+    \item Estimate $\mathbf{R}$ from sensor specs (usually known)
+    \item Set $\mathbf{Q}$ conservatively (small)
+    \item If filter lags observations: increase $\mathbf{Q}$
+    \item If filter is too noisy: decrease $\mathbf{Q}$
+    \item Use cross-validation or log-likelihood to tune
+\end{enumerate}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Filter Initialization}
+
+\begin{block}{Initial State $\hat{\mathbf{x}}_{0|0}$}
+\vspace{0.2cm}
+
+\begin{itemize}
+    \item Use first measurement: $\hat{\mathbf{x}}_{0|0} = \mathbf{H}^{-1} z_0$ (if $\mathbf{H}$ invertible)
+    \item Use domain knowledge (e.g., prior estimate)
+    \item Use zero if no information: $\hat{\mathbf{x}}_{0|0} = \mathbf{0}$
+\end{itemize}
+
+\textbf{Impact:} Decays over time (filter is recursive and adaptive)—exact initialization matters less for long sequences.
+\end{block}
+
+\pause
+
+\begin{block}{Initial Covariance $\mathbf{P}_{0|0}$}
+\vspace{0.2cm}
+
+\begin{itemize}
+    \item \textbf{Large}: Assume high uncertainty, let data dominate early
+    \item \textbf{Small}: Assume confident prior, slow to adapt
+    \item \textbf{Typical choice}: $\mathbf{P}_{0|0} = \sigma_{\text{prior}}^2 \mathbf{I}$ where $\sigma_{\text{prior}} \in [1, 10]$
+\end{itemize}
+
+\textbf{Rule of thumb:} Set $\mathbf{P}_{0|0}$ large if you're uncertain about initial state.
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{alertblock}{Multiple Initializations}
+For robustness in financial applications, run filter with different initializations and check sensitivity.
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Diagnostics: Checking Innovation Sequence}
+
+\begin{block}{What is the Innovation?}
+$$\mathbf{y}_t = \mathbf{z}_t - \mathbf{H}\hat{\mathbf{x}}_{t|t-1}$$
+
+Residual between observation and one-step-ahead prediction.
+\end{block}
+
+\pause
+
+\begin{block}{Optimal Filter Properties}
+If Kalman filter is working correctly:
+\begin{enumerate}
+    \item Innovation should be white noise: $\mathbb{E}[\mathbf{y}_t] = \mathbf{0}$
+    \item Innovation should have covariance $\mathbf{S}_t$ (from filter)
+    \item Innovation series should be uncorrelated
+    \item Innovation should be Gaussian (for linear systems)
+\end{enumerate}
+\end{block}
+
+\pause
+
+\begin{exampleblock}{Diagnostic Checks}
+\begin{itemize}
+    \item Plot innovations over time: should look random with no trends
+    \item Compute autocorrelation of innovations: should be zero
+    \item Q-Q plot of innovations vs Gaussian: should be linear
+    \item If not satisfied: model is misspecified or tuning is wrong
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Common Pitfalls and Solutions}
+
+\begin{block}{Pitfall 1: Numerical Instability}
+\vspace{0.2cm}
+
+\textbf{Problem:} Covariance matrix $\mathbf{P}_t$ becomes singular or non-positive-definite.
+
+\textbf{Solutions:}
+\begin{itemize}
+    \item Use Joseph form update: $\mathbf{P}_{t|t} = (\mathbf{I} - \mathbf{K}_t\mathbf{H})\mathbf{P}_{t|t-1}(\mathbf{I} - \mathbf{K}_t\mathbf{H})^T + \mathbf{K}_t\mathbf{R}\mathbf{K}_t^T$
+    \item Use square-root formulation (Cholesky decomposition)
+    \item Monitor $\det(\mathbf{P}_t)$; reset if it goes negative
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Pitfall 2: Divergence (Filter Ignores Measurements)}
+\vspace{0.2cm}
+
+\textbf{Problem:} Kalman gain becomes too small; filter only follows model predictions.
+
+\textbf{Solutions:}
+\begin{itemize}
+    \item Increase $\mathbf{Q}$ (allow more model uncertainty)
+    \item Check if $\mathbf{R}$ is too large (measurement assumed noisier than it is)
+    \item Verify model is correct ($\mathbf{F}$ and $\mathbf{H}$ matrices)
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Pitfall 3: Over-Smoothing (Filter Lags Observations)}
+\vspace{0.2cm}
+
+\textbf{Problem:} Output is too smooth; misses real signal changes.
+
+\textbf{Solutions:}
+\begin{itemize}
+    \item Decrease $\mathbf{Q}$ (trust model more)
+    \item Increase $\mathbf{R}$ (measurements are noisier—actually trust less)
+    \item Use adaptive $\mathbf{Q}$ or $\mathbf{R}$ that changes based on data
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Diagnostic Code Example}
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\small]
+# Compute innovations and check properties
+def diagnose_kalman(measurements, estimates, H, P_history, R):
+    innovations = []
+    for i, (z, x_pred) in enumerate(zip(measurements, estimates)):
+        y = z - H @ x_pred
+        innovations.append(y)
+
+    innovations = np.array(innovations)
+
+    # Check 1: Mean near zero
+    print(f"Innovation mean: {np.mean(innovations):.6f}")
+
+    # Check 2: Autocorrelation
+    acf = np.correlate(innovations[:,0], innovations[:,0], 'full')
+    acf = acf / acf[len(acf)//2]
+    print(f"ACF at lag 1: {acf[len(acf)//2 + 1]:.3f} (should be ~0)")
+
+    # Check 3: Q-Q plot (visual)
+    from scipy import stats
+    stats.probplot(innovations[:,0], dist="norm")
+    plt.show()
+
+    return innovations
+\end{lstlisting}
+
+\end{frame}
+
+% ============================================================================
+% PART 7: SUMMARY (Slides 76-80)
+% ============================================================================
+
+\begin{frame}
+\frametitle{Key Takeaways}
+
+\begin{block}{What You've Learned}
+\begin{enumerate}
+    \item \textbf{Intuition}: Kalman filter combines predictions with measurements optimally
+    \item \textbf{Theory}: Mathematical formulation with Gaussian assumptions
+    \item \textbf{Algorithm}: Two-step predict-update cycle
+    \item \textbf{Connections}: Relationship to HMMs and other techniques
+    \item \textbf{Applications}: Finance, trading, signal extraction
+    \item \textbf{Practice}: Implementation, tuning, diagnostics
+\end{enumerate}
+\end{block}
+
+\pause
+
+\begin{alertblock}{Most Important Equation}
+\centering
+$$\boxed{\hat{\mathbf{x}}_{t|t} = \hat{\mathbf{x}}_{t|t-1} + \mathbf{K}_t(\mathbf{z}_t - \mathbf{H}\hat{\mathbf{x}}_{t|t-1})}$$
+
+\textbf{Update = Prior + Kalman Gain $\times$ Innovation}
+
+This one equation embodies the entire algorithm!
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Kalman Filter in One Slide}
+
+\begin{columns}[T]
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{What It Does}}
+\begin{itemize}
+    \item Estimates hidden state from noisy observations
+    \item Recursively updates belief
+    \item Optimal under Gaussian assumptions
+\end{itemize}
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{block}{\textbf{How It Works}}
+\begin{enumerate}
+    \item Predict: propagate belief
+    \item Update: incorporate measurement
+    \item Repeat
+\end{enumerate}
+\end{block}
+
+\column{0.5\textwidth}
+
+\begin{block}{\textbf{Why It Matters}}
+\begin{itemize}
+    \item Optimal (minimizes MSE)
+    \item Efficient (linear in state dimension)
+    \item Elegant (closed-form solution)
+    \item Practical (works in real-time)
+\end{itemize}
+\end{block}
+
+\vspace{0.5cm}
+
+\begin{block}{\textbf{When to Use}}
+\begin{itemize}
+    \item Continuous state space
+    \item Linear dynamics
+    \item Gaussian noise
+    \item Need online estimates
+\end{itemize}
+\end{block}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Resources for Further Learning}
+
+\begin{block}{Foundational Papers}
+\begin{itemize}
+    \item \textbf{Kalman (1960)}: "A new approach to linear filtering and prediction problems" — the original
+    \item \textbf{Welch \& Bishop (2006)}: "An Introduction to the Kalman Filter" — excellent tutorial
+    \item \textbf{Hamilton (1994)}: \textit{Time Series Analysis} — financial time series context
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Books}
+\begin{itemize}
+    \item \textbf{Barfoot (2017)}: \textit{State Estimation for Robotics} — practical, well-written
+    \item \textbf{Thrun, Burgard, Fox (2005)}: \textit{Probabilistic Robotics} — comprehensive
+    \item \textbf{Murphy (2012)}: \textit{Machine Learning: A Probabilistic Perspective} — Bayesian view
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Software Libraries}
+\begin{itemize}
+    \item \textbf{Python}: \texttt{pykalman}, \texttt{filterpy}, \texttt{statsmodels}
+    \item \textbf{NumPy/SciPy}: Implement from scratch (recommended for learning)
+    \item \textbf{TensorFlow/PyTorch}: For large-scale applications
+\end{itemize}
+\end{block}
+
+\pause
+
+\begin{block}{Online Resources}
+\begin{itemize}
+    \item MIT OpenCourseWare: 6.041/6.431 (Probabilistic Systems Analysis)
+    \item Kalman filter Wikipedia: Good diagrams and history
+    \item GitHub: Look for Kalman filter implementations in your favorite language
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Questions?}
+
+\begin{tikzpicture}[remember picture, overlay]
+    \fill[darkblue] (current page.south west) rectangle (current page.north east);
+    \fill[teal, opacity=0.8] (current page.south west) rectangle ($(current page.north west)+(1.5cm,0)$);
+
+    \node[text width=20cm, font=\Large, color=white, anchor=center] at ($(current page.center)+(0, 0.5cm)$) {Questions and Discussion};
+
+    \node[text width=20cm, font=\large, color=white, anchor=center] at ($(current page.center)+(0, -1.5cm)$) {
+        \begin{tabular}{l}
+        Ask about: \\[0.2cm]
+        - Kalman filter derivation \\[0.2cm]
+        - Extensions (EKF, UKF, particle filters) \\[0.2cm]
+        - Your specific application \\[0.2cm]
+        - Implementation challenges
+        \end{tabular}
+    };
+\end{tikzpicture}
+
+\end{frame}
+
+\end{document}
