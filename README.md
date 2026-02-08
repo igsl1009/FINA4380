@@ -1,434 +1,252 @@
-# 🚀 Crypto ML Trading Data Collector
+# FINA4380 - Crypto Portfolio Optimization
 
-Comprehensive cryptocurrency data collection system with **100+ metrics** from **11 categories** using **FREE APIs**.
+End-to-end cryptocurrency portfolio optimization system: data collection (100+ metrics from free APIs), 207-feature engineering, ML/deep learning return prediction, risk estimation, portfolio optimization, and walk-forward backtesting.
 
-## ✨ Quick Start
+## Quick Start
+
+### 1. Install
 
 ```bash
-# 1. Install dependencies
-pip install ccxt yfinance requests pandas numpy openpyxl
+pip install -r requirements.txt        # Data collection dependencies
+pip install -r requirements_ml.txt     # ML pipeline dependencies
+```
 
-# 2. Test collection (collects 100+ metrics)
+### 2. Collect Data
+
+```bash
 python collectors/expanded/run_collector_expanded.py --mode once
-
-# 3. View your data
 python collectors/expanded/view_data_expanded.py
+```
 
-# 4. Start continuous collection (every 30 seconds)
-python collectors/expanded/run_collector_expanded.py --mode continuous --seconds 30
+### 3. Run ML Pipeline
+
+```python
+from models.data import CryptoDataLoader
+from models.features import FeatureFactory
+from models.ml import XGBoostPredictor
+from models.portfolio import MarkowitzOptimizer, Backtester
+
+loader = CryptoDataLoader(db_path="crypto_data/crypto_data.db")
+df = loader.load_data(symbols=["BTC", "ETH"], start_date="2023-01-01")
 ```
 
 ---
 
-## 📊 What Data Is Collected?
-
-### Expanded Version (RECOMMENDED) - 100+ Metrics
-
-| Category | Metrics | Source | Free? |
-|----------|---------|--------|-------|
-| 💰 **Price & OHLCV** | 10 | Kraken/Coinbase | ✅ |
-| 📚 **Order Book** | 12 | Kraken/Coinbase | ✅ |
-| 📈 **Derivatives** | 13 | Binance Futures | ✅ |
-| ⛓️ **On-Chain** | 16 | Blockchain.com/Blockchair | ✅ |
-| 😨 **Sentiment** | 3 | Alternative.me | ✅ |
-| 🗣️ **Social Sentiment** | 12 | CryptoCompare | ✅ |
-| 📊 **Macro** | 7 | Yahoo Finance | ✅ |
-| 🔀 **Alternative** | 9 | CoinGecko/DeFi Llama | ✅ |
-| 🌐 **Network Metrics** | 12 | Blockchair | ✅ |
-| 🏦 **Exchange Metrics** | 10 | CoinGecko | ✅ |
-| 🕐 **Temporal** | 17 | Calculated | ✅ |
-
-**Total: 121 metrics, all 100% FREE!**
-
----
-
-## 📁 Folder Structure
+## Project Structure
 
 ```
 FINA4380/
+├── collectors/
+│   ├── expanded/                    Main collector (100+ metrics, 11 categories)
+│   └── old/                         Legacy collector (30 metrics)
 │
-├── 📂 collectors/              ← Data collection scripts
-│   ├── old/                   ← Original version (6 categories, 30 metrics)
-│   │   ├── crypto_data_collector.py
-│   │   ├── run_collector.py
-│   │   ├── view_data.py
-│   │   └── read_data.py
+├── models/
+│   ├── data/                        Data loading & quality
+│   │   ├── data_loader.py           Load & merge from SQLite
+│   │   ├── binance_connector.py     Binance REST API client
+│   │   └── data_quality.py          Validation, outliers, PSD enforcement
 │   │
-│   └── expanded/              ← Expanded version ⭐ RECOMMENDED
-│       ├── crypto_data_collector_expanded.py
-│       ├── run_collector_expanded.py
-│       └── view_data_expanded.py
+│   ├── features/                    Feature engineering
+│   │   ├── feature_engineer.py      Returns, technicals, cross-asset, lags
+│   │   ├── feature_207.py           207 curated features (categories A-K)
+│   │   ├── advanced_features.py     CDaR, entropy, microstructure
+│   │   ├── gp_feature_discovery.py  Genetic programming feature search
+│   │   └── feature_selector.py      Adaptive selection & stability monitoring
+│   │
+│   ├── ml/                          Prediction models
+│   │   ├── return_predictor.py      Random Forest, XGBoost, Ensemble
+│   │   ├── lstm_model.py            CNN-BiLSTM-Attention (multi-stage)
+│   │   ├── hyperparameter_tuner.py  Grid, Random, Bayesian (Optuna)
+│   │   ├── transformer_model.py     Temporal Fusion Transformer
+│   │   └── online_learner.py        Incremental/streaming learning
+│   │
+│   ├── portfolio/                   Optimization & backtesting
+│   │   ├── portfolio_optimizer.py   MVO, Risk Parity, HRP, Black-Litterman
+│   │   ├── risk_models.py           EWMA, Shrinkage, GARCH, DCC
+│   │   ├── backtester.py            Walk-forward backtesting
+│   │   └── advanced_optimizer.py    CVaR, Robust, Kelly Criterion
+│   │
+│   ├── analysis/                    Validation & visualization
+│   │   ├── ic_analysis.py           IC, ICIR, rolling IC, feature ranking
+│   │   ├── validation.py            Purged K-Fold, CPCV, statistical tests
+│   │   ├── visualization.py         13 plot types + dashboard
+│   │   ├── backtest_validation.py   Deflated Sharpe, PBO, Monte Carlo
+│   │   └── regime_detector.py       HMM, Markov Switching, change-point
+│   │
+│   ├── strategy/                    Trading strategies
+│   │   ├── regime_detector.py       Regime-based position sizing
+│   │   └── adaptive_risk.py         CDaR-constrained adaptive risk
+│   │
+│   ├── config.py                    Central configuration
+│   ├── pipeline.py                  End-to-end orchestration
+│   └── run_pipeline.py              LSTM pipeline CLI
 │
-├── 📂 docs/                    ← Documentation
-│   ├── START_HERE_EXPANDED.md     ← 👈 READ THIS FIRST
-│   ├── EXPANDED_VERSION_GUIDE.md  ← Complete guide
-│   ├── WHATS_NEW_EXPANDED.md      ← What's new
-│   ├── HOW_TO_READ_DATA.md        ← Data usage guide
-│   ├── QUICKSTART.md              ← Old version guide
-│   └── UPDATE_NOTES.md            ← Changelog
-│
-├── 📂 utils/                   ← Utilities
-│   ├── dashboard.py           ← Generate HTML dashboards
-│   └── example_usage.py       ← 10 usage examples
-│
-├── 📂 crypto_data/             ← Database (auto-created)
-│   └── crypto_data.db         ← SQLite database
-│
-├── README.md                  ← This file
-├── requirements.txt           ← Dependencies
-├── setup.sh                   ← Setup script
-└── config.env.template        ← Config template
+├── examples/                        Step-by-step tutorials (01-06)
+├── tests/                           Integration tests
+├── docs/                            Detailed documentation
+├── utils/                           Dashboard & usage examples
+└── crypto_data/                     SQLite database (gitignored)
 ```
 
 ---
 
-## 🎯 Which Version to Use?
+## Data Collection
 
-### Use **EXPANDED Version** (Recommended):
-✅ 100+ metrics (vs 30 in old)
-✅ 11 categories (vs 6 in old)
-✅ Order book data (bid/ask pressure)
-✅ On-chain metrics (hash rate, addresses, mempool)
-✅ Social sentiment (Twitter, Reddit)
-✅ Exchange flows (track money movement)
+100+ metrics across 11 categories, all from free APIs:
+
+| Category | Metrics | Source |
+|----------|---------|--------|
+| Price & OHLCV | 10 | Kraken / Coinbase |
+| Order Book | 12 | Kraken / Coinbase |
+| Derivatives | 13 | Binance Futures |
+| On-Chain | 16 | Blockchain.com / Blockchair |
+| Sentiment | 3 | Alternative.me |
+| Social Sentiment | 12 | CryptoCompare |
+| Macro | 7 | Yahoo Finance |
+| Alternative | 9 | CoinGecko / DeFi Llama |
+| Network Metrics | 12 | Blockchair |
+| Exchange Metrics | 10 | CoinGecko |
+| Temporal | 17 | Calculated |
 
 ```bash
+# One-time collection
 python collectors/expanded/run_collector_expanded.py --mode once
-```
 
-### Use **OLD Version** if:
-- You only need basic price, derivatives, sentiment
-- You want minimal API calls
-
-```bash
-python collectors/old/run_collector.py --mode once
-```
-
----
-
-## 📚 Documentation
-
-### Getting Started:
-1. **[docs/START_HERE_EXPANDED.md](docs/START_HERE_EXPANDED.md)** - Quick start guide (3 steps)
-2. **[docs/WHATS_NEW_EXPANDED.md](docs/WHATS_NEW_EXPANDED.md)** - What's new
-3. **[docs/EXPANDED_VERSION_GUIDE.md](docs/EXPANDED_VERSION_GUIDE.md)** - Complete guide
-
-### Usage:
-4. **[docs/HOW_TO_READ_DATA.md](docs/HOW_TO_READ_DATA.md)** - View & export data
-
-### Updates:
-5. **[docs/UPDATE_NOTES.md](docs/UPDATE_NOTES.md)** - Changelog & fixes
-
----
-
-## 🔧 Installation
-
-### Option 1: Quick Install
-```bash
-pip install ccxt yfinance requests pandas numpy openpyxl
-```
-
-### Option 2: From requirements.txt
-```bash
-pip install -r requirements.txt
-```
-
-### Option 3: Automated Setup
-```bash
-./setup.sh
-```
-
----
-
-## 💡 Common Use Cases
-
-### High-Frequency Trading (30-second intervals)
-```bash
+# Continuous (every 30 seconds)
 python collectors/expanded/run_collector_expanded.py --mode continuous --seconds 30
 ```
 
-**Best for:**
-- Intraday trading
-- Order book analysis
-- ML model training
-
 ---
 
-### Swing Trading (5-minute intervals)
-```bash
-python collectors/expanded/run_collector_expanded.py --mode continuous --interval 5
-```
+## ML Pipeline
 
-**Best for:**
-- Daily analysis
-- Multi-day trends
-- Balanced API usage
+### Data Loading
 
----
-
-### Long-Term Analysis (hourly intervals)
-```bash
-python collectors/expanded/run_collector_expanded.py --mode continuous --interval 60
-```
-
-**Best for:**
-- Long-term trends
-- Weekly/monthly reports
-- Minimal API calls
-
----
-
-## 📊 View Your Data
-
-### Quick View (Terminal)
-```bash
-python collectors/expanded/view_data_expanded.py
-```
-
-Shows:
-- Data summary for all 11 categories
-- Latest records
-- Auto-generated market insights
-- Complete market snapshot
-
-### Interactive Dashboard (HTML)
-```bash
-python utils/dashboard.py --html my_dashboard.html
-open my_dashboard.html
-```
-
-Shows:
-- Interactive candlestick charts
-- Derivatives metrics
-- Sentiment indicators
-- Macro correlations
-
----
-
-## 🎓 Examples
-
-Run 10 complete examples to learn all features:
-```bash
-python utils/example_usage.py
-```
-
-**Examples include:**
-1. Basic collection
-2. Multiple symbols
-3. Database queries
-4. Sentiment analysis
-5. Derivatives metrics
-6. Macro correlation
-7. Data export
-8. Dashboard generation
-9. Continuous monitoring
-10. Custom analysis
-
----
-
-## 🗄️ Database
-
-All data is stored in SQLite database:
-```
-crypto_data/crypto_data.db
-```
-
-**11 tables:**
-- price_ohlcv (10 columns)
-- orderbook (12 columns)
-- derivatives (13 columns)
-- onchain (16 columns)
-- sentiment (3 columns)
-- social_sentiment (12 columns)
-- macro (7 columns)
-- alternative (9 columns)
-- network_metrics (12 columns)
-- exchange_metrics (10 columns)
-- temporal (17 columns)
-
-**Query example:**
 ```python
-import sqlite3
-import pandas as pd
+from models.data import CryptoDataLoader, DataQualityChecker
 
-conn = sqlite3.connect('crypto_data/crypto_data.db')
+loader = CryptoDataLoader(db_path="crypto_data/crypto_data.db")
+df = loader.load_data(symbols=["BTC", "ETH", "SOL"])
 
-# Get all data
+checker = DataQualityChecker()
+report = checker.run_checks(df)
+```
+
+### Feature Engineering
+
+```python
+from models.features import FeatureFactory, AdaptiveFeatureSelector
+
+factory = FeatureFactory()
+features = factory.create_all_features(df)   # 207 features
+
+selector = AdaptiveFeatureSelector()
+selected = selector.select_features(features, returns)
+```
+
+### Return Prediction
+
+```python
+from models.ml import XGBoostPredictor, RandomForestPredictor, EnsemblePredictor
+
+xgb = XGBoostPredictor()
+xgb.fit(X_train, y_train)
+predictions = xgb.predict(X_test)
+```
+
+### Portfolio Optimization
+
+```python
+from models.portfolio import MarkowitzOptimizer, CVaROptimizer, Backtester
+
+optimizer = MarkowitzOptimizer(expected_returns, cov_matrix)
+weights = optimizer.optimize(target_return=0.10)
+
+backtester = Backtester(returns, weights)
+results = backtester.run()
+print(f"Sharpe: {results.sharpe_ratio:.2f}")
+```
+
+### Validation
+
+```python
+from models.analysis import (
+    WalkForwardValidator, DeflatedSharpeRatio, ICAnalyzer
+)
+
+validator = WalkForwardValidator()
+cv_results = validator.validate(model, X, y)
+
+dsr = DeflatedSharpeRatio()
+is_significant = dsr.test(sharpe=1.5, n_trials=100)
+```
+
+---
+
+## Examples
+
+Step-by-step tutorials in `examples/`:
+
+| Script | Topic |
+|--------|-------|
+| `01_data_loading.py` | Loading from SQLite |
+| `02_feature_engineering.py` | Building features |
+| `03_return_prediction.py` | Training RF, XGBoost, Ensemble |
+| `04_portfolio_optimization.py` | Running 5 optimizers |
+| `05_backtesting.py` | Walk-forward backtesting |
+| `06_hyperparameter_tuning.py` | Tuning + validation |
+| `regime_detector_example.py` | Regime detection |
+
+Full tutorial: [docs/TUTORIAL_ML_MODELS.md](docs/TUTORIAL_ML_MODELS.md)
+
+---
+
+## Documentation
+
+| Doc | Description |
+|-----|-------------|
+| [START_HERE_EXPANDED.md](docs/START_HERE_EXPANDED.md) | Quick start guide |
+| [TUTORIAL_ML_MODELS.md](docs/TUTORIAL_ML_MODELS.md) | Complete ML pipeline tutorial |
+| [ADAPTIVE_RISK_GUIDE.md](docs/ADAPTIVE_RISK_GUIDE.md) | Adaptive risk management |
+| [HOW_TO_READ_DATA.md](docs/HOW_TO_READ_DATA.md) | Data usage & SQL queries |
+| [EXPANDED_VERSION_GUIDE.md](docs/EXPANDED_VERSION_GUIDE.md) | Collector deep dive |
+
+---
+
+## Installation
+
+```bash
+# Clone
+git clone https://github.com/igsl1009/FINA4380.git
+cd FINA4380
+
+# Install data collection deps
+pip install -r requirements.txt
+
+# Install ML pipeline deps
+pip install -r requirements_ml.txt
+
+# Optional: PyTorch (for Transformer & online learning)
+pip install torch
+
+# Optional: Optuna (for Bayesian tuning)
+pip install optuna
+```
+
+---
+
+## Database
+
+All collected data is stored in `crypto_data/crypto_data.db` (SQLite). Query directly:
+
+```python
+import sqlite3, pandas as pd
+
+conn = sqlite3.connect("crypto_data/crypto_data.db")
 df = pd.read_sql_query("""
     SELECT p.close, d.funding_rate, s.fear_greed_index
     FROM price_ohlcv p
     JOIN derivatives d ON p.timestamp = d.timestamp
     JOIN sentiment s ON p.timestamp = s.timestamp
 """, conn)
-
-print(df)
 ```
-
----
-
-## ⚠️ Rate Limits
-
-| Interval | Calls/Hour | Safe? |
-|----------|------------|-------|
-| 30 seconds | 120 | ✅ Safe |
-| 15 seconds | 240 | ✅ Safe |
-| 10 seconds | 360 | ⚠️ Might hit limits |
-| 5 seconds | 720 | ❌ Will hit limits |
-
-**Recommended:** 30 seconds to 5 minutes
-
----
-
-## 🔑 API Keys (Optional)
-
-All data sources are **FREE** and work without API keys!
-
-For premium features (not required), add to `config.env`:
-```bash
-GLASSNODE_API_KEY=your_key    # Premium on-chain
-SANTIMENT_API_KEY=your_key    # Premium sentiment
-```
-
----
-
-## 🐛 Troubleshooting
-
-### "No module named 'ccxt'"
-```bash
-pip install ccxt
-```
-
-### "No module named 'yfinance'"
-```bash
-pip install yfinance
-```
-
-### Rate limit errors
-```bash
-# Increase interval to 60 seconds or more
-python collectors/expanded/run_collector_expanded.py --mode continuous --interval 60
-```
-
-### Database locked
-```bash
-# Only run one collector at a time
-# Press Ctrl+C to stop running collector
-```
-
----
-
-## 📈 Features
-
-### ✅ Data Collection
-- 100+ metrics from 11 categories
-- All FREE APIs (no paid subscriptions)
-- Automatic fallback between exchanges
-- Works globally (no VPN needed)
-
-### ✅ Data Storage
-- SQLite database (lightweight, fast)
-- Concurrent read support
-- Export to Excel/CSV
-- SQL query support
-
-### ✅ Data Viewing
-- Terminal viewer with auto-interpretation
-- Interactive HTML dashboards
-- Export capabilities
-- Custom queries
-
-### ✅ Collection Modes
-- One-time collection (`--mode once`)
-- Continuous collection (`--mode continuous`)
-- Customizable intervals (seconds or minutes)
-- Background execution support
-
----
-
-## 🎯 Recommended Workflow
-
-### For Beginners:
-1. Read [docs/START_HERE_EXPANDED.md](docs/START_HERE_EXPANDED.md)
-2. Install dependencies
-3. Run test collection: `python collectors/expanded/run_collector_expanded.py --mode once`
-4. View data: `python collectors/expanded/view_data_expanded.py`
-5. Run examples: `python utils/example_usage.py`
-
-### For Traders:
-1. Start 30-second collection
-2. Monitor order book imbalance
-3. Track funding rates & liquidations
-4. Watch exchange flows
-5. Combine signals for entries/exits
-
-### For Developers:
-1. Collect data with 30-second intervals
-2. Export to CSV for analysis
-3. Build ML models with 100+ features
-4. Backtest strategies
-5. Deploy automated trading
-
----
-
-## 📊 What You Get
-
-Every data collection cycle gives you:
-
-- **Price:** BTC/ETH/etc price, volume, OHLCV
-- **Order Book:** Bid/Ask spread, imbalance (buy/sell pressure)
-- **Derivatives:** Funding rate, OI, long/short ratio, liquidations
-- **On-Chain:** Hash rate, mempool, active addresses, fees
-- **Sentiment:** Fear & Greed Index
-- **Social:** Twitter mentions, Reddit activity, sentiment score
-- **Macro:** SPY, VIX, Gold, Dollar Index
-- **Alternative:** BTC dominance, DeFi TVL, stablecoin supply
-- **Exchange:** Reserves, inflows, outflows (track money)
-- **Network:** Transaction count, fees, blockchain metrics
-- **Temporal:** Time features for ML models
-
-**All in one database, ready for analysis!**
-
----
-
-## 🚀 Ready to Start?
-
-```bash
-# Install
-pip install ccxt yfinance requests pandas numpy openpyxl
-
-# Test
-python collectors/expanded/run_collector_expanded.py --mode once
-
-# View
-python collectors/expanded/view_data_expanded.py
-
-# Collect
-python collectors/expanded/run_collector_expanded.py --mode continuous --seconds 30
-```
-
-**Read the docs:** [docs/START_HERE_EXPANDED.md](docs/START_HERE_EXPANDED.md)
-
----
-
-## 📞 Support
-
-- **Documentation:** See [docs/](docs/) folder
-- **Examples:** Run `python utils/example_usage.py`
-- **Issues:** Check [docs/UPDATE_NOTES.md](docs/UPDATE_NOTES.md)
-
----
-
-## ⭐ Features at a Glance
-
-- ✅ 100+ free metrics
-- ✅ 11 data categories
-- ✅ Real-time & historical data
-- ✅ No API keys required
-- ✅ Works globally
-- ✅ SQLite database
-- ✅ Export to Excel/CSV
-- ✅ Interactive dashboards
-- ✅ 30-second intervals
-- ✅ ML-ready features
-
-**Happy trading!** 📈🚀

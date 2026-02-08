@@ -1,6 +1,17 @@
 """
-Strategy & Regime Detection
-============================
-- regime_detector: HMM-based regime detection for dynamic position sizing
-- adaptive_risk: CDaR-aware adaptive risk management
+Strategy & Adaptive Risk
+========================
+- regime_detector: Practical HMM regime detection + momentum classifier + position sizing
+- adaptive_risk: CDaR-constrained optimization, liquidity-aware risk, regime-aware covariance
 """
+from .regime_detector import (
+    HMMRegimeDetector,
+    MomentumRegimeClassifier,
+    RegimeAdaptivePositionSizer,
+)
+from .adaptive_risk import (
+    CDaRConstrainedOptimizer,
+    LiquidityAwareRiskModel,
+    RegimeAwareCovarianceEstimator,
+    AdaptiveRiskManager,
+)

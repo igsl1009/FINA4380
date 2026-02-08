@@ -35,6 +35,9 @@ config.env
 .DS_Store
 Thumbs.db
 
+# QC / coursework materials (not part of main project)
+FINA4380 QC/
+
 # Logs
 *.log
 
